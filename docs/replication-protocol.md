@@ -65,3 +65,17 @@ R5, not replicated. Median calibration slope of logreg_ll on full-pool embedding
 The label-permutation control gives mean AUC between 0.48 and 0.51 (coles_random_pall_perm_random.csv, baselines_perm_random.csv).
 
 Interpretation (post hoc, not tested; from the per-run grid files in results/replications/homecredit/ and, for Alfa, results/). Histories alone carry much less signal on Home Credit than on Alfa: at 100 defaults every method's mean AUC is between 0.566 and 0.595, against 0.669 to 0.702 on Alfa, so every difference is small in absolute terms. Because a budget counts defaults and Home Credit's default rate is about three times Alfa's, 50 defaults means 619 labelled histories on Home Credit against 1,813 on Alfa. With that little data, AUC-tuned logistic regression on embeddings chooses its regularisation erratically at 50 defaults (C from 0.0001 to 251 across draws, AUC standard deviation 0.036 across draws), while the log-loss-tuned head stays between 0.0001 and 0.004 (standard deviation 0.016). That is the likeliest reason R1 fails at 50 while R2 passes: the gain is there, and the AUC-tuned selection loses it. The same mechanism probably explains R5. The regularisation grid has six values a factor of 40 apart, so with few histories the log-loss choice can land on a value that is too weak, which gives overconfident probabilities (slope below 1). For R4, pretraining clearly helps, but order does not. A Home Credit history is monthly instalment, POS and card records from three tables, each carrying its own day count, rather than a stream of individual transactions. The shuffled control keeps those day counts, so order may add little beyond what the day field and the set of records already give. None of these explanations has been tested.
+
+## Predictions for Amex (written before any Amex result was looked at)
+
+Written 2026-12-19 19:49 GMT, after the Home Credit outcome and before the Amex bootstrap finished. No Amex grid or bootstrap result had been read. These are predictions, not criteria: the criteria above decide what counts as replicated. They rest on the Home Credit interpretation and on the Amex profile. Because non-defaults were subsampled, 50 defaults means about 193 labelled customers (against 619 on Home Credit and 1,813 on Alfa). A history is at most 13 monthly statements of 188 already-engineered features, and the hand-built features (908) are close to what works best on this data.
+
+R3 very likely replicated: rich, well-aligned features with tens of thousands of rows are where boosting is strongest.
+
+R1 likely not replicated, at least at 50 defaults: with about 193 histories, AUC-tuned selection of the regularisation should be even more erratic than on Home Credit.
+
+R2 uncertain. LightGBM with 908 features and about 193 rows should be weak, the condition under which embeddings won on Alfa, but the features are already strong risk variables, which leaves the embedding less to add.
+
+R4 likely not replicated, on the order comparison: pretraining should help as on both other datasets, but a history of a few monthly snapshots, each with its own time fields kept by the shuffled control, should gain little from order.
+
+R5 likely not replicated, with slopes below 0.8: fewer histories than on Home Credit, with the same coarse regularisation grid, should give overconfident probabilities.
