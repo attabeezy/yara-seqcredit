@@ -229,6 +229,20 @@ def main():
         assert len(pd.read_csv(w / "results" / "paired_bootstrap.csv")) == 12
         assert len(pd.read_csv(w / "results" / "calibration_runs.csv")) == 32
 
+        # validation scoring (confirmatory test): separate folder, disjoint rows
+        before = (res / "baselines_random.csv").read_text()
+        run(env, "src/02_run_baselines.py", "--split", "random", *grid, "--models", "lgbm", "--eval", "val")
+        run(env, "src/02_run_baselines.py", "--split", "random", *grid, "--models", "logreg_ll", "--eval", "val",
+            "--features-dir", str(emb_root / "coles_random_pall"), "--tag", "coles_random_pall")
+        val = res / "validation"
+        vb = pd.read_csv(val / "baselines_random.csv")
+        assert len(vb) == 4 and set(vb.eval_set) == {"val"} and (res / "baselines_random.csv").read_text() == before
+        vrows = pd.read_parquet(val / "predictions" / "baselines_random_test_rows.parquet")
+        assert len(vrows) and not set(vrows.app_id) & set(t1.app_id)
+        run(env, "src/07_paired_bootstrap.py", "--predictions", str(val / "predictions"), "--n-boot", "50", "--workers", "2")
+        vp = pd.read_csv(res / "paired_bootstrap.csv")
+        assert len(vp) == 2 and set(vp.family) == {"logloss"} and set(vp.b_model) == {"lgbm"}, vp
+
         dry = subprocess.run([sys.executable, "kaggle/push.py", "pretrain", "--name", "x",
                               "--set", 'ARGS=["--pool","10"]', "--sources", "a/b", "--dry-run"],
                              cwd=REPO, capture_output=True, text=True, check=True).stdout

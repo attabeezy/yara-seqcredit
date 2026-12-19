@@ -21,6 +21,12 @@ folder from src/06_pretrain.py, so both sides get an identical protocol.
 --permute-labels shuffles the labels of each labelled draw (test labels are
 untouched) for the label-permutation control; its tag gains "_perm".
 
+--eval val scores the validation rows instead of the test rows and writes the
+same files under results/validation/ (prediction files keep the names
+*_test_rows.parquet etc., meaning the scored rows). It exists for the
+confirmatory test in docs/confirmatory-logloss.md; nothing else reads the
+validation rows.
+
     python src/02_run_baselines.py --split random
     python src/02_run_baselines.py --split time
     python src/02_run_baselines.py --split random --budgets 50,100 --draws 2 --trials 3  # smoke test
@@ -125,6 +131,8 @@ def main():
     ap.add_argument("--features-dir", default=str(FEATURES))
     ap.add_argument("--tag", default="baselines")
     ap.add_argument("--permute-labels", action="store_true")
+    ap.add_argument("--eval", choices=["test", "val"], default="test",
+                    help="rows to score; val writes under results/validation/")
     args = ap.parse_args()
     tag = args.tag + ("_perm" if args.permute_labels else "")
 
@@ -132,10 +140,10 @@ def main():
     app_id, flag, product = df.app_id.to_numpy(), df.flag.to_numpy(), df["product"].to_numpy()
     X = df[feat].to_numpy(dtype=np.float32)
     splits = make_splits(app_id, flag, product, args.split, args.seed)
-    test = splits["test"]
+    test = splits[args.eval]                  # the scored rows: test, or validation
     ytest = flag[test]
     print(f"{tag}: {len(df)} histories, {len(feat)} features, split={args.split}; "
-          f"train defaults {int(flag[splits['train']].sum())}, test defaults {int(ytest.sum())}",
+          f"train defaults {int(flag[splits['train']].sum())}, {args.eval} defaults {int(ytest.sum())}",
           flush=True)
 
     budgets = [int(b) for b in args.budgets.split(",")]
@@ -147,11 +155,12 @@ def main():
     if set(models) - {"lgbm", "logreg", "logreg_ll"}:
         sys.exit(f"unknown model in --models: {args.models}")
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    PREDICTIONS.mkdir(parents=True, exist_ok=True)
+    res_dir = RESULTS if args.eval == "test" else RESULTS / "validation"
+    pred_dir = PREDICTIONS if args.eval == "test" else res_dir / "predictions"
+    pred_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"app_id": app_id[test], "flag": ytest}).to_parquet(
-        PREDICTIONS / f"{tag}_{args.split}_test_rows.parquet")
-    out = RESULTS / f"{tag}_{args.split}.csv"
+        pred_dir / f"{tag}_{args.split}_test_rows.parquet")
+    out = res_dir / f"{tag}_{args.split}.csv"
     done = set()
     if out.exists():
         old = pd.read_csv(out)
@@ -178,11 +187,11 @@ def main():
                                          "neg_log_loss" if name == "logreg_ll" else "roc_auc")
                 # predictions first, so a CSV row never exists without its file
                 pd.DataFrame({"p": np.asarray(p, dtype=np.float64)}).to_parquet(
-                    PREDICTIONS / f"{tag}_{args.split}_{name}_b{b}_d{d}.parquet")
+                    pred_dir / f"{tag}_{args.split}_{name}_b{b}_d{d}.parquet")
                 row = {"split": args.split, "features": args.tag,
                        "labels": "permuted" if args.permute_labels else "true", "model": name, "budget_defaults": b, "draw": d,
                        "n_train": len(idx), "n_test": len(test), "test_defaults": int(ytest.sum()),
-                       "trials": trials, "seed": args.seed, "seconds": round(time.time() - t, 1),
+                       "trials": trials, "seed": args.seed, "eval_set": args.eval, "seconds": round(time.time() - t, 1),
                        **evaluate(ytest, p), "info": str(info)}
                 pd.DataFrame([row]).to_csv(out, mode="a", header=not out.exists(), index=False)
                 print(f"{name:7s} budget={b:6d} draw={d:2d} auc={row['auc']:.4f} "
