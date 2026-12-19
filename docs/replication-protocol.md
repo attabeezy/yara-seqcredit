@@ -47,3 +47,19 @@ R4: full pool minus untrained encoder, and full pool minus shuffled sequence, bo
 R5: median calibration slope of logreg_ll on full-pool embeddings between 0.8 and 1.25 at 50, 100 and 200 defaults.
 
 A finding is called replicated on a dataset only if its criterion passes in every cell named; otherwise it is reported as not replicated, naming the failed cells. If R1 fails, the paper says the Alfa small-budget gain did not carry over to that dataset, whatever R2 to R5 show.
+
+## Outcome: Home Credit
+
+Run on Kaggle on 2026-12-19, as specified above, with no reruns. Pretraining ran at commit de251e1 for the first three pool sizes and at 0d10276 for the rest and for all grids and the bootstrap; the commits between them touch only fine-tuning code, which the replication runs do not use. All grids are complete (306 runs per feature set). Numbers below are from results/replications/homecredit/paired_bootstrap.csv and calibration_summary.csv.
+
+R1, not replicated. Logistic regression on full-pool embeddings minus LightGBM on features: at 50 defaults +0.0011 AUC (95 percent interval -0.0117 to 0.0124, Holm p 1.0), failing; at 100 defaults +0.0187 (0.0112 to 0.0268, Holm p 0.0002), passing. As fixed above, the paper says the Alfa small-budget gain did not carry over to Home Credit.
+
+R2, replicated. logreg_ll on full-pool embeddings minus LightGBM on features: +0.0173 at 50 defaults (Holm p 0.0006) and +0.0159 at 100 (Holm p 0.0012).
+
+R3, replicated. -0.0112 at 6400 defaults (Holm p 0.0009) and -0.0115 at 13554 (Holm p 0.0006).
+
+R4, not replicated. Full pool minus untrained encoder passes in every cell (+0.0263, +0.0281 and +0.0258 at 50, 400 and 6400, Holm p below 0.001). Full pool minus shuffled sequence fails in every cell (-0.0054, -0.0048 and +0.0027, Holm p 1.0, 0.86 and 1.0): on Home Credit, event order adds nothing measurable once pretraining is done.
+
+R5, not replicated. Median calibration slope of logreg_ll on full-pool embeddings is 0.66, 0.60 and 0.74 at 50, 100 and 200 defaults, below 0.8: its probabilities are too spread out rather than too flat.
+
+The label-permutation control gives mean AUC between 0.48 and 0.50 (coles_random_pall_perm_random.csv, baselines_perm_random.csv).
