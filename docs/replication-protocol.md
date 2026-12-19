@@ -1,0 +1,49 @@
+# Replication protocol: Home Credit and Amex
+
+Written 2026-12-19, and committed before any model was trained or scored on either dataset. Only the data profile (results/replications/profile.json: IDs, labels, dates and history lengths) has been looked at. Nothing below may change after the first scoring run; anything not fixed here is exploratory and must be labelled so. Code may still change in how the data are read and stored, not in what is compared or how it is judged.
+
+## What is being replicated
+
+Four findings from Alfa (results/paired_bootstrap.csv, results/calibration_summary.csv): logistic regression on full-pool embeddings beats tuned LightGBM on features at 50 and 100 defaults; it loses at large budgets; pretraining and sequence order both add AUC; and the log-loss-tuned head (logreg_ll) keeps the small-budget gain with calibration slope near 1. logreg_ll was confirmed on the Alfa validation set (docs/confirmatory-logloss.md), so here it is pre-specified, not secondary.
+
+## Data and inputs
+
+Both models see the histories only, as on Alfa. The Home Credit application form (about 120 static fields) and the bureau and previous-application tables are not used, so the question stays the one asked on Alfa: what a history alone gives.
+
+Home Credit: one row per application in application_train (307,511, 24,825 defaults). The history is the events from installments_payments, POS_CASH_balance and credit_card_balance for that application's SK_ID_CURR, merged in time order (months converted to days as 30 per month), with a field naming the source table, truncated to the most recent 512 events. Applications with no events are kept (about 5 percent; their features are missing and their sequence is a single empty event), so the labelled population is the whole file.
+
+Amex: one row per customer in train_labels (458,913, 118,828 defaults). The history is that customer's statements in date order, all 188 features, at most 13. Non-defaults were probably subsampled by the data provider, so the 25.9 percent default rate is not a natural rate; budgets keep the dataset's own ratio, and calibration measures are relative to that rate. The paper must say so.
+
+Hand-built features for the baseline, fixed now. Home Credit: per source table, the count of events and the mean, standard deviation, minimum, maximum and most recent value of every numeric field, plus derived days late (DAYS_ENTRY_PAYMENT minus DAYS_INSTALMENT) and payment ratio (AMT_PAYMENT over AMT_INSTALMENT) for instalments, the same five statistics for those, and the share of each contract status. Amex: the number of statements, and for each numeric feature the last value, mean, standard deviation, minimum and maximum; for each categorical feature (those the competition's data page names as categorical, B_30, B_38, D_114, D_116, D_117, D_120, D_126, D_63, D_64, D_66 and D_68, a list given here from memory and checked against the page before the feature build, the page's list winning if they differ) the last value and the number of distinct values. Both use the same LightGBM and logistic regression code and tuning as Alfa.
+
+Encoder inputs: categorical fields embedded, numeric fields standardised with statistics from the training part, missing values set to zero with a missing flag per numeric field.
+
+## Split and budgets
+
+One split per dataset: random, stratified by default flag, 60/20/20, seed 42. No ID-order or date split exists (Home Credit's default rate is flat across ID tenths and its competition test IDs sit inside the train range; every Amex customer's last statement is in March 2018), so the drift finding rests on Alfa alone. The validation part is held back unused.
+
+Budgets and draws as on Alfa: 50, 100, 200, 400 (20 draws each), 800 (10), 1600 (5), 3200, 6400 (3 each), 13554 (1), seed 42, models lgbm, logreg and logreg_ll on features and on every embedding set.
+
+## Encoder and pretraining
+
+The Alfa encoder and loss (src/coles.py) and src/06_pretrain.py settings, unchanged except the slice lengths, which follow the shorter histories and are fixed here, not tuned: Home Credit slices of 8 to 64 events, Amex 3 to 13 statements. Pretraining seed 42, 20,000 steps, batch 128, 4 slices per history. Pools nested from the training part only: 0 (untrained), 1,000, 10,000, 100,000 and all training histories. Shuffled-sequence control at the full pool. Label-permutation control at budgets 400 and 6400 with 3 draws, on features and on full-pool embeddings.
+
+## Inference
+
+src/07_paired_bootstrap.py as on Alfa: 1,000 replicates, seed 42, Poisson(1) weights on test rows shared by both sides, label draws resampled, Wald p, Holm within each family per dataset. Families as in its docstring (primary, same_head, order, pretrain, logloss), with logloss now pre-specified. Calibration from src/08_calibration.py.
+
+## Criteria, decided now
+
+Each dataset is judged on its own, and every outcome is reported, including failure.
+
+R1, the main finding: logreg on full-pool embeddings minus lgbm on features has positive AUC difference with Holm p below 0.05 at 50 and at 100 defaults.
+
+R2: the same for logreg_ll on full-pool embeddings, in the logloss family.
+
+R3, the crossover: logreg on full-pool embeddings minus lgbm on features is negative with Holm p below 0.05 at 6400 and 13554 defaults.
+
+R4: full pool minus untrained encoder, and full pool minus shuffled sequence, both positive with Holm p below 0.05 at 50, 400 and 6400 defaults, with the logreg head.
+
+R5: median calibration slope of logreg_ll on full-pool embeddings between 0.8 and 1.25 at 50, 100 and 200 defaults.
+
+A finding is called replicated on a dataset only if its criterion passes in every cell named; otherwise it is reported as not replicated, naming the failed cells. If R1 fails, the paper says the Alfa small-budget gain did not carry over to that dataset, whatever R2 to R5 show.
