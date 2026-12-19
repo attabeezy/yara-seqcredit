@@ -23,7 +23,7 @@ Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstra
 ## Pipeline
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph DATA["Data"]
         A[("Alfa<br/>mllab/alfa_ct")]
         R[("Home Credit · Amex<br/>Kaggle")]
