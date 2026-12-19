@@ -20,48 +20,6 @@ On Alfa the encoder wins only with very few labels; boosting wins from about 1,6
 
 Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstrap.csv. Full outcomes against each protocol: docs/finetune-protocol.md, docs/replication-protocol.md, docs/confirmatory-logloss.md, docs/amex-diagnostics.md.
 
-## Pipeline
-
-```
- ┌─────────────────────────┐            ┌─────────────────────────┐
- │ Alfa  (mllab/alfa_ct)   │            │ Home Credit · Amex      │
- │ 963,811 card histories  │            │ Kaggle competitions     │
- └────────────┬────────────┘            └────────────┬────────────┘
-              │ 01 features                          │ 10 replication build
-              │ 05 sequences                         │
-              └───────────────────┬──────────────────┘
-                                  │
-               ┌──────────────────┴──────────────────┐
-               │ features                  sequences │
-               │                                     ▼
-               │                    ┌─────────────────────────────────┐
-               │                    │ 06 pretrain                     │
-               │                    │ contrastive GRU, pools 0 → all  │
-               │                    │ + untrained and shuffled        │
-               │                    └───────┬─────────────────┬───────┘
-               │                 embeddings │                 │ encoder
-               ▼                            ▼                 ▼
- ┌─────────────────────────────────────────────┐   ┌─────────────────────┐
- │ 02 grid                                     │   │ 11 fine-tune        │
- │ tuned LightGBM · logistic regression        │   │ end to end          │
- │ budgets 50 → 13,554 defaults, many draws    │   │                     │
- └──────────────────────┬──────────────────────┘   └──────────┬──────────┘
-                        │ test predictions                    │
-                        └──────────────────┬──────────────────┘
-                                           ▼
-                  ┌───────────────────────────────────────────┐
-                  │ 07 paired bootstrap   Holm within family  │
-                  │ 08 calibration        slope · ECE · Brier │
-                  └─────────────────────┬─────────────────────┘
-                                        ▼
-                  results/  ──▶  docs/*-protocol.md
-                                 outcomes against criteria fixed before scoring
-
- 12 diagnostics ──▶ audit of the builds and encoders, slice matching, last-value probe
-```
-
-Every stage runs as a Kaggle kernel (`kaggle/<stage>/`, pushed with `python kaggle/push.py <stage>`) that clones this repository, so push code first. `python tests/test_pipeline.py` runs the whole chain locally on synthetic data (no network, about 30 minutes). Set `SEQCREDIT_DATASET=homecredit` or `amex` for a replication.
-
 ## Repository
 
 ```
