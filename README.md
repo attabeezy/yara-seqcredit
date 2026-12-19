@@ -22,40 +22,42 @@ Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstra
 
 ## Pipeline
 
-```mermaid
-flowchart TD
-    subgraph DATA["Data"]
-        A[("Alfa<br/>mllab/alfa_ct")]
-        R[("Home Credit · Amex<br/>Kaggle")]
-    end
-    subgraph BUILD["Build"]
-        F["01 features"]
-        S["05 sequences"]
-        RB["10 replication build<br/>features + sequences"]
-    end
-    subgraph LEARN["Learn"]
-        P["06 pretrain<br/>contrastive GRU<br/>pools 0 → all"]
-        G["02 grid<br/>tuned LightGBM · logistic<br/>budgets 50 → 13,554"]
-        FT["11 fine-tune"]
-    end
-    subgraph EVAL["Evaluate"]
-        B["07 paired bootstrap<br/>Holm per family"]
-        C["08 calibration"]
-        D["12 audit · diagnostics"]
-    end
-    A --> F & S
-    R --> RB
-    F -- features --> G
-    RB -- features --> G
-    S --> P
-    RB -- sequences --> P
-    P -- embeddings --> G
-    P -- encoder --> FT
-    P -- encoder --> D
-    G -- predictions --> B & C
-    FT -- predictions --> B & C
-    B & C --> OUT[["results/ · docs/*-protocol.md"]]
-    D --> OUT
+```
+ ┌─────────────────────────┐            ┌─────────────────────────┐
+ │ Alfa  (mllab/alfa_ct)   │            │ Home Credit · Amex      │
+ │ 963,811 card histories  │            │ Kaggle competitions     │
+ └────────────┬────────────┘            └────────────┬────────────┘
+              │ 01 features                          │ 10 replication build
+              │ 05 sequences                         │
+              └───────────────────┬──────────────────┘
+                                  │
+               ┌──────────────────┴──────────────────┐
+               │ features                  sequences │
+               │                                     ▼
+               │                    ┌─────────────────────────────────┐
+               │                    │ 06 pretrain                     │
+               │                    │ contrastive GRU, pools 0 → all  │
+               │                    │ + untrained and shuffled        │
+               │                    └───────┬─────────────────┬───────┘
+               │                 embeddings │                 │ encoder
+               ▼                            ▼                 ▼
+ ┌─────────────────────────────────────────────┐   ┌─────────────────────┐
+ │ 02 grid                                     │   │ 11 fine-tune        │
+ │ tuned LightGBM · logistic regression        │   │ end to end          │
+ │ budgets 50 → 13,554 defaults, many draws    │   │                     │
+ └──────────────────────┬──────────────────────┘   └──────────┬──────────┘
+                        │ test predictions                    │
+                        └──────────────────┬──────────────────┘
+                                           ▼
+                  ┌───────────────────────────────────────────┐
+                  │ 07 paired bootstrap   Holm within family  │
+                  │ 08 calibration        slope · ECE · Brier │
+                  └─────────────────────┬─────────────────────┘
+                                        ▼
+                  results/  ──▶  docs/*-protocol.md
+                                 outcomes against criteria fixed before scoring
+
+ 12 diagnostics ──▶ audit of the builds and encoders, slice matching, last-value probe
 ```
 
 Every stage runs as a Kaggle kernel (`kaggle/<stage>/`, pushed with `python kaggle/push.py <stage>`) that clones this repository, so push code first. `python tests/test_pipeline.py` runs the whole chain locally on synthetic data (no network, about 30 minutes). Set `SEQCREDIT_DATASET=homecredit` or `amex` for a replication.
