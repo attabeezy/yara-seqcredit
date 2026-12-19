@@ -1,50 +1,55 @@
 # Reference list for the paper
 
-Working list for docs/tmlr-submission/references.bib. An entry moves into the .bib file only after its DOI passes tools/check_refs.py (or, with no DOI, after its record has been checked by hand at the source named). "Read" says whether the work has been read in full; until it has, the paper marks it as not read in full or does not lean on it beyond what its abstract states.
+Working list for docs/tmlr-submission/references.bib. An entry moves into the .bib file only after its DOI passes tools/check_refs.py (or, with no DOI, after its record has been checked by hand at the source named). Each entry gives what we cite it for and its read status:
+
+- full text checked: the complete text was obtained (copy named) and every claim we cite it for was checked against the passage, with section or page. Not every page was read line by line.
+- not accessible: paywalled or blocked to automated access; cite only for what is common knowledge about it, or read a library copy first.
+
+Checked on 2026-12-19. Quotations are not reproduced here; corrections are in our words.
 
 ## Method we build on
 
-- [Babaev 2022](https://doi.org/10.1145/3514221.3526129): CoLES, contrastive learning for event sequences. The pretraining objective and slice sampling we follow. Read: no.
-- [Babaev 2019](https://doi.org/10.1145/3292500.3330693): E.T.-RNN, deep learning on bank transaction histories for credit loan applications. Closest prior use of transaction sequences for credit scoring. Read: no.
-- [Khosla 2020](https://doi.org/10.48550/arXiv.2004.11362): supervised contrastive loss; our multi-positive InfoNCE form. Read: no.
-- [Oord 2018](https://doi.org/10.48550/arXiv.1807.03748): InfoNCE (contrastive predictive coding). Read: no.
-- [Cho 2014](https://doi.org/10.3115/v1/D14-1179): the GRU. Read: no.
-- [Loshchilov 2017](https://doi.org/10.48550/arXiv.1711.05101): AdamW. Cited as the arXiv preprint until its published version is checked. Read: no.
-- [Padhi 2021](https://doi.org/10.1109/ICASSP39728.2021.9414142): tabular transformers for multivariate time series (TabFormer), a self-supervised model of transaction data. Read: no.
+- [Babaev 2022](https://doi.org/10.1145/3514221.3526129), CoLES. Full text checked (arXiv 2002.08232 PDF and HTML v3; SIGMOD 2022 confirmed). Supports: random contiguous slices of one sequence as positives, slices of other sequences as negatives (Sec. 3.2, 3.3); GRU encoder (Sec. 3.4; LSTM for one dataset, Table 1). Corrections: its loss is a margin-based pairwise contrastive loss in the style of Hadsell et al. 2006 (Sec. 3.3), not InfoNCE, so we must say we use CoLES slicing with a supervised-contrastive loss, not the CoLES loss. Bearing: its "Scoring" dataset is the AlfaBattle 2.0 credit data (443M transactions, about 0.96M labelled, 2.76 percent default; Sec. 4.0.1, footnote to boosters.pro/championship/alfabattle2), the same source as our Alfa data. Its semi-supervised experiment (Sec. 4.2.4, Fig. 4) trains downstream models on random fractions of the labels and reports that CoLES's gain over supervised-only methods grows as labels shrink; it compares against hand-crafted features too. This is the closest prior result and our related-work section must state plainly what we add: matched tuning at each budget, many label draws, paired tests, controls, calibration, fixed protocols and replications.
+- [Babaev 2019](https://doi.org/10.1145/3292500.3330693), E.T.-RNN. Full text checked (arXiv 1911.02496; KDD 2019 confirmed). Supports: a GRU trained end to end on raw card transactions for credit scoring of loan applicants, against logistic regression and LightGBM on hand-built features (Sec. 4, 5, Table 5). Correction: RNNs on transactions were not new (it cites LSTM fraud and P2P-lending work, Sec. 2); its claim is RNN scoring on unaggregated card transactions for bank retail credit. Bearing: it reports LightGBM ahead of the RNN at small data volumes and the RNN ahead with enough data (Sec. 5.1, Fig. 4), single runs, no variance or calibration, negatives undersampled 10 to 1. Directly relevant to our fine-tuning result.
+- [Khosla 2020](https://doi.org/10.48550/arXiv.2004.11362), supervised contrastive learning. Full text checked (arXiv 2004.11362; NeurIPS 2020 per the paper's header). Supports: our loss is its L_out form, with the average over positives outside the log (Eq. 2), as opposed to L_in (Eq. 3).
+- [Oord 2018](https://doi.org/10.48550/arXiv.1807.03748), contrastive predictive coding. Full text checked (arXiv 1807.03748). Supports: InfoNCE (Sec. 2.3).
+- [Cho 2014](https://doi.org/10.3115/v1/D14-1179), RNN encoder-decoder. Full text checked (arXiv 1406.1078). Supports: the gated hidden unit with reset and update gates, now called the GRU (Sec. 2.3).
+- [Loshchilov 2017](https://doi.org/10.48550/arXiv.1711.05101), decoupled weight decay. Full text checked (arXiv 1711.05101, header: ICLR 2019). Supports: AdamW. Can be cited as ICLR 2019.
+- [Padhi 2021](https://doi.org/10.1109/ICASSP39728.2021.9414142), tabular transformers. Full text checked (arXiv 2011.01843 v2; venue ICASSP 2021 from the DOI record, not stated in the preprint). Supports: masked-field pretraining on transaction sequences (Sec. 2.2, 2.3). Corrections: its transaction data are synthetic (rule-based generator, Sec. 2.3); there is no boosting or hand-built feature baseline, so it is background only.
 
 ## Conventional baselines and the boosting comparison
 
-- [Ke 2017](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html): LightGBM (NeurIPS, no DOI). Read: no.
-- [Pedregosa 2011](https://jmlr.org/papers/v12/pedregosa11a.html): scikit-learn (JMLR, no DOI). Read: no.
-- [Grinsztajn 2022](https://doi.org/10.48550/arXiv.2207.08815): why tree-based models still beat deep learning on tabular data. Read: no.
-- [Shwartz-Ziv 2022](https://doi.org/10.1016/j.inffus.2021.11.011): tabular data, deep learning is not all you need. Read: no.
-- [Lessmann 2015](https://doi.org/10.1016/j.ejor.2015.05.030): benchmark of classifiers for credit scoring. Read: no.
+- [Ke 2017](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html), LightGBM. Full text checked (NeurIPS proceedings PDF). Supports: GOSS and EFB (abstract, Sec. 3, 4); leaf-wise growth is mentioned in its experiments (Sec. 5). Its speed-up claim is about training time, not accuracy.
+- [Pedregosa 2011](https://jmlr.org/papers/v12/pedregosa11a.html), scikit-learn. Full text checked (JMLR PDF). Supports: the library.
+- [Grinsztajn 2022](https://doi.org/10.48550/arXiv.2207.08815), tree-based models on tabular data. Full text checked (arXiv HTML 2207.08815; venue not stated in the preprint). Supports: tree-based models remain best on medium-sized tabular data (about 10K samples) even after a large tuning budget; the three explanations (irregular target functions, uninformative features, rotation invariance). Bearing: it names very small datasets as an open question, so it says nothing directly about our smallest budgets, and nothing about sequences.
+- [Shwartz-Ziv 2022](https://doi.org/10.1016/j.inffus.2021.11.011), deep learning is not all you need. Full text checked (arXiv 2106.03253 v2; Information Fusion from the DOI record). Supports, narrowly: tuned XGBoost beat four deep tabular models (TabNet, NODE, DNF-Net, 1D-CNN) on most of 11 datasets, especially outside each model's own datasets, and needed less tuning. Corrections: XGBoost, not LightGBM; four named models, not deep tabular models in general; fixed training sets, so nothing about label budgets.
+- [Lessmann 2015](https://doi.org/10.1016/j.ejor.2015.05.030), credit scoring benchmark. Full text checked (author copy, KU Leuven repository, lirias.kuleuven.be/retrieve/319952). Supports: a large benchmark of classifiers for credit scoring; it recommends judging scorecards on several measures including the Brier score and the H-measure, and notes earlier studies rarely used the Brier score. Correction: the top performers are heterogeneous ensembles; random forest is strong but significantly behind the best; the best single classifier ranks only midfield. Do not cite it as "boosting wins".
 
 ## Evaluation, variance and inference
 
-- [Oliver 2018](https://doi.org/10.48550/arXiv.1804.09170): realistic evaluation of semi-supervised learning; tuning and baselines matter at small label counts. Read: no.
-- [Bouthillier 2021](https://doi.org/10.48550/arXiv.2103.03098): sources of variance in machine learning benchmarks; why we draw labels many times. Read: no.
-- [Hanley 1982](https://doi.org/10.1148/radiology.143.1.7063747): standard error of the AUC. Read: no.
-- [Efron 1979](https://doi.org/10.1214/aos/1176344552): the bootstrap. Read: no.
-- [Hanley 2006](https://doi.org/10.1016/j.cmpb.2006.04.006): bootstrap samples from Poisson frequencies. Read: no.
-- [Holm 1979](https://www.jstor.org/stable/4615733): sequentially rejective multiple testing (JSTOR, no DOI). Read: no.
-- [Viering 2022](https://doi.org/10.1109/TPAMI.2022.3220744): the shape of learning curves, a review. Read: no.
+- [Oliver 2018](https://doi.org/10.48550/arXiv.1804.09170), realistic evaluation of semi-supervised learning. Full text checked (arXiv 1804.09170 v4; NeurIPS 2018 per its header). Supports: baselines that use no unlabelled data are often under-reported; baselines should get the same tuning budget (Sec. 4); realistically small validation sets make reliable comparison and tuning hard (Sec. 3, P.6). Can be cited as NeurIPS 2018.
+- [Bouthillier 2021](https://doi.org/10.48550/arXiv.2103.03098), variance in benchmarks. Full text checked (arXiv 2103.03098). Supports: variance from data sampling, initialisation and hyperparameter choice changes conclusions markedly; randomising more sources of variation gives better comparisons; recommendations for comparisons. Venue to confirm: the PDF header names the 3rd MLSys conference.
+- [Hanley 1982](https://doi.org/10.1148/radiology.143.1.7063747), AUC standard error. Not accessible (RSNA, 403). Our use (the standard-error formula) must be checked in a library copy before the paper relies on it.
+- [Efron 1979](https://doi.org/10.1214/aos/1176344552), the bootstrap. Not accessible (Project Euclid blocks automated access). Cited only as the origin of the bootstrap.
+- [Hanley 2006](https://doi.org/10.1016/j.cmpb.2006.04.006), Poisson bootstrap. Not accessible (ScienceDirect, 403). Our use (Poisson(1) frequencies per row) must be checked in a library copy.
+- [Holm 1979](https://www.jstor.org/stable/4615733), step-down multiple testing. Not accessible (JSTOR). Cited only for the procedure.
+- [Viering 2022](https://doi.org/10.1109/TPAMI.2022.3220744), shape of learning curves. Full text checked (arXiv 2103.10948 v2, header: IEEE TPAMI). Supports: learning curves for comparing learners across sample sizes (Sec. I, III-A); crossing curves (Fig. 1, Sec. II-D, III-A); no universal parametric form, power laws only a candidate (Sec. IV-A, IV-B); ill-behaved curves (Sec. VI). Bearing: it recommends re-tuning hyperparameters at each training size (Sec. II-B), which our grid does; and warns that one-number summaries hide crossings (Sec. II-D).
 
 ## Calibration
 
-- [Brier 1950](https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2): the Brier score. Read: no.
-- [Cox 1958](https://doi.org/10.1093/biomet/45.3-4.562): calibration slope and intercept via logistic recalibration. Read: no.
-- [Naeini 2015](https://doi.org/10.1609/aaai.v29i1.9602): expected calibration error. Read: no.
-- [Guo 2017](https://doi.org/10.48550/arXiv.1706.04599): calibration of modern neural networks (ICML). Read: no.
-- [Calster 2019](https://doi.org/10.1186/s12916-019-1466-7): calibration as the Achilles heel of predictive analytics. Read: no.
+- [Brier 1950](https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2), the Brier score. Not accessible (AMS, 403). His original score sums over both classes; we use the one-class form, which must be stated in our methods without leaning on his exact wording until read.
+- [Cox 1958](https://doi.org/10.1093/biomet/45.3-4.562), logistic recalibration. Not accessible (Oxford Academic paywall). Cite for calibration slope and intercept only after a library copy confirms it; otherwise cite Van Calster 2019 for them.
+- [Naeini 2015](https://doi.org/10.1609/aaai.v29i1.9602), Bayesian binning. Full text checked (author manuscript, PubMed Central PMC4410090). Supports: ECE and MCE, computed by sorting predictions and partitioning them into K = 10 bins; this matches our 10-bin equal-count ECE.
+- [Guo 2017](https://doi.org/10.48550/arXiv.1706.04599), calibration of modern neural networks. Full text checked (arXiv 1706.04599; ICML 2017, PMLR 70, per its header). Supports: modern networks are often miscalibrated; ECE; temperature scaling. Correction: its ECE uses equal-width bins (Sec. 2), unlike ours; cite Naeini for our binning.
+- [Van Calster 2019](https://doi.org/10.1186/s12916-019-1466-7), calibration as the Achilles heel. Full text checked (BMC Medicine, open access). Supports: mean, weak, moderate and strong calibration; intercept and slope assess weak calibration; slope below 1 means risks too extreme, above 1 too modest; poor calibration can mislead decisions.
 
 ## Pre-registration
 
-- [Nosek 2018](https://doi.org/10.1073/pnas.1708274114): the preregistration revolution. Read: no.
+- [Nosek 2018](https://doi.org/10.1073/pnas.1708274114), the preregistration revolution. Full text checked (PubMed Central PMC5856500). Supports: the distinction between confirmatory (prediction) and exploratory (postdiction) analysis; deviations from a plan are common and remain informative if reported transparently with reasons.
 
 ## Data sources (no DOI; checked by hand)
 
-- Alfa: Hugging Face dataset mllab/alfa_ct, "Alfa Card Transactions", licence tag cc-by-4.0, created by the organisation mllab on 2023-11-07 (Hugging Face API, checked 2026-12-19). Its card names no originating publication. The larger repository dllllb/alfa-scoring-trx is titled "Alfa Battle 2.0 contest scoring task" on its card, which links https://boosters.pro/championship/alfabattle2 and https://ods.ai/competitions/dl-fintech-card-transactions (neither opened yet).
+- Alfa: Hugging Face dataset mllab/alfa_ct, "Alfa Card Transactions", licence tag cc-by-4.0, created by the organisation mllab on 2023-11-07 (Hugging Face API, checked 2026-12-19). Its card names no originating publication. The larger repository dllllb/alfa-scoring-trx is titled "Alfa Battle 2.0 contest scoring task" on its card, which links https://boosters.pro/championship/alfabattle2 and https://ods.ai/competitions/dl-fintech-card-transactions (neither opened yet). CoLES (Babaev 2022, Sec. 4.0.1) uses the same competition data and describes its size; it is the citable publication for the data.
 - Home Credit Default Risk, Kaggle, 2018. Citation copied from the competition page on 2026-12-19: Ana Lina Morelia, inversion, KirillOdintsov, and Martin Kotek. Home Credit Default Risk. https://www.kaggle.com/competitions/home-credit-default-risk, 2018. Kaggle.
 - American Express - Default Prediction, Kaggle, 2022. Citation copied from the competition page on 2026-12-19: Addison Howard, AritraAmex, Di Xu, Hossein Vashani, inversion, Negin, and Sohier Dane. American Express - Default Prediction. https://www.kaggle.com/competitions/amex-default-prediction, 2022. Kaggle.
 
@@ -52,4 +57,4 @@ Working list for docs/tmlr-submission/references.bib. An entry moves into the .b
 
 tools/check_refs.py on this file, 2026-12-19: 20 of 22 DOIs ok. The two flags were checked directly at Crossref and are correct: the Brier DOI contains parentheses, which the script's pattern cuts short, and Crossref lists the STRATOS topic group before Van Calster as first author. LightGBM (NeurIPS proceedings), scikit-learn (JMLR) and Holm (JSTOR 4615733) were checked against their publisher records. BibTeX for DOI entries was generated from the DOI registries, not typed by hand.
 
-Still open: read the works the paper leans on (at least CoLES, E.T.-RNN, Grinsztajn, Oliver, Guo, Van Calster) before citing more than their abstracts; replace arXiv preprints with published versions where checked; identify the paper behind the Alfa data, if there is one.
+Reading, 2026-12-19: 19 of 25 works full text checked; 6 not accessible (Hanley 1982, Hanley 2006, Efron, Holm, Brier, Cox), all classic references for standard methods. Still open: library copies of Hanley 1982 and Hanley 2006 (the two whose specific content we use); switch Khosla, Oliver, Guo and Loshchilov to their published venues in references.bib; confirm the Bouthillier and Grinsztajn venues.
