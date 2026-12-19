@@ -1,0 +1,144 @@
+{
+  "home_credit": {
+    "rows": 307511,
+    "unique_ids": 307511,
+    "defaults": 24825,
+    "default_rate": 0.08072881945686496,
+    "id_min": 100002,
+    "id_max": 456255,
+    "test_rows": 48744,
+    "test_id_min": 100001,
+    "test_id_max": 456250,
+    "test_ids_inside_train_range": 0.9999794846545216,
+    "default_rate_by_id_tenth": [
+      0.08012486992715921,
+      0.08012747552925108,
+      0.08259893987187408,
+      0.08285909401320282,
+      0.0821111508568827,
+      0.08009495626158498,
+      0.0808754186855712,
+      0.0796722057819258,
+      0.07973724431725797,
+      0.07908685896393614
+    ],
+    "train_columns": 122,
+    "tables": {
+      "bureau": {
+        "rows": 1716428,
+        "columns": 17,
+        "time_column": "DAYS_CREDIT",
+        "time_min": -2922.0,
+        "time_max": 0.0,
+        "per_train_app": {
+          "coverage": 0.8568506492450677,
+          "min": 0.0,
+          "p5": 0.0,
+          "median": 4.0,
+          "p95": 13.0,
+          "max": 116.0,
+          "mean": 4.765114093479583
+        }
+      },
+      "previous_application": {
+        "rows": 1670214,
+        "columns": 37,
+        "time_column": "DAYS_DECISION",
+        "time_min": -2922.0,
+        "time_max": -1.0,
+        "per_train_app": {
+          "coverage": 0.9464929709831518,
+          "min": 0.0,
+          "p5": 0.0,
+          "median": 3.0,
+          "p95": 13.0,
+          "max": 73.0,
+          "mean": 4.597237172003603
+        }
+      },
+      "POS_CASH_balance": {
+        "rows": 10001358,
+        "columns": 8,
+        "time_column": "MONTHS_BALANCE",
+        "time_min": -96.0,
+        "time_max": -1.0,
+        "per_train_app": {
+          "coverage": 0.9412476301660754,
+          "min": 0.0,
+          "p5": 0.0,
+          "median": 21.0,
+          "p95": 77.0,
+          "max": 295.0,
+          "mean": 27.782339493546573
+        }
+      },
+      "credit_card_balance": {
+        "rows": 3840312,
+        "columns": 23,
+        "time_column": "MONTHS_BALANCE",
+        "time_min": -96.0,
+        "time_max": -1.0,
+        "per_train_app": {
+          "coverage": 0.2826077766323806,
+          "min": 0.0,
+          "p5": 0.0,
+          "median": 0.0,
+          "p95": 86.0,
+          "max": 192.0,
+          "mean": 10.49707164946945
+        }
+      },
+      "installments_payments": {
+        "rows": 13605401,
+        "columns": 8,
+        "time_column": "DAYS_INSTALMENT",
+        "time_min": -2922.0,
+        "time_max": -1.0,
+        "per_train_app": {
+          "coverage": 0.9483985938714388,
+          "min": 0.0,
+          "p5": 0.0,
+          "median": 23.0,
+          "p95": 128.0,
+          "max": 372.0,
+          "mean": 37.69488571140545
+        }
+      }
+    }
+  },
+  "amex": {
+    "customers": 458913,
+    "defaults": 118828,
+    "default_rate": 0.2589336105100531,
+    "statement_rows": 5531451,
+    "feature_columns": 188,
+    "statements_per_customer": {
+      "min": 1.0,
+      "p5": 5.0,
+      "median": 13.0,
+      "p95": 13.0,
+      "max": 13.0,
+      "share_with_13": 0.8411921213824842
+    },
+    "date_min": "2017-03-01",
+    "date_max": "2018-03-31",
+    "customers_by_last_statement_month": {
+      "2018-03": 458913
+    },
+    "default_rate_by_last_statement_month": {
+      "2018-03": 0.2589
+    },
+    "default_rate_by_first_statement_tenth": [
+      0.23570556959818706,
+      0.237732066591127,
+      0.21681338795432756,
+      0.22464099714540978,
+      0.22769170425573643,
+      0.24128914166176374,
+      0.22283236364428755,
+      0.2348172844348565,
+      0.3435532021529276,
+      0.4042622736484278
+    ]
+  }
+}
