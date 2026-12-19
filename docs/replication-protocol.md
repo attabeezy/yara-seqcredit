@@ -79,3 +79,23 @@ R2 uncertain. LightGBM with 908 features and about 193 rows should be weak, the 
 R4 likely not replicated, on the order comparison: pretraining should help as on both other datasets, but a history of a few monthly snapshots, each with its own time fields kept by the shuffled control, should gain little from order.
 
 R5 likely not replicated, with slopes below 0.8: fewer histories than on Home Credit, with the same coarse regularisation grid, should give overconfident probabilities.
+
+## Outcome: Amex
+
+Run on Kaggle on 2026-12-19, as specified above, with no reruns. The baseline grid and pretraining at pools 0 and 1,000 ran at commit de251e1; the other pretraining runs and the embedding grids at 0d10276; the bootstrap at 0a008aa. Code under src/ and kaggle/ is identical between 0d10276 and 0a008aa; the change between de251e1 and 0d10276 is the one noted for Home Credit, and every compared pair here has the same draws. All grids are complete (306 runs per feature set). Numbers below are from results/replications/amex/paired_bootstrap.csv and calibration_summary.csv.
+
+R1, not replicated. Logistic regression on full-pool embeddings minus LightGBM on features: -0.1224 AUC at 50 defaults (95 percent interval -0.1331 to -0.1128) and -0.0935 at 100 (-0.0988 to -0.0885), both Holm p below 1e-100. The embeddings lose by a wide margin, not narrowly.
+
+R2, not replicated. logreg_ll on full-pool embeddings minus LightGBM on features: -0.1260 at 50 and -0.0897 at 100, both Holm p below 1e-100.
+
+R3, replicated. -0.0511 at 6400 defaults and -0.0507 at 13554, both Holm p below 1e-100.
+
+R4, not replicated. Full pool minus untrained encoder fails in every cell, with the opposite sign: -0.1290, -0.0620 and -0.0471 at 50, 400 and 6400 defaults (Holm p below 1e-100). Full pool minus shuffled sequence passes in every cell: +0.2124, +0.1716 and +0.1262.
+
+R5, not replicated. Median calibration slope of logreg_ll on full-pool embeddings is 2.16, 2.07 and 1.71 at 50, 100 and 200 defaults, above 1.25: its probabilities are too flat rather than too spread out.
+
+The label-permutation control gives mean AUC between 0.46 and 0.56 by model and budget (coles_random_pall_perm_random.csv, baselines_perm_random.csv; single runs range from 0.36 to 0.66 with three draws each).
+
+Against the predictions recorded above: R1 and R3 came out as predicted. R4 and R5 were predicted not to replicate and did not, but for other reasons than predicted: R4 failed on pretraining, not on order, and R5 failed with slopes above 1.25, not below 0.8. R2, called uncertain, failed.
+
+Interpretation (post hoc, not tested; from results/replications/amex/grid_summary.csv and the pretraining logs in results/replications/amex/pretrain/). On Amex the untrained encoder's embeddings are strong: with logistic regression, mean AUC 0.935 at 50 defaults against 0.929 for LightGBM on features, while every pretrained encoder gives between 0.757 and 0.806. So contrastive pretraining removes risk information that a random recurrent projection keeps. A likely reason is that the pretext task is too easy on Amex: a customer's monthly statements change little from month to month, so two slices of one history can be matched on stable, customer-specific values that need not relate to default. The pretraining loss starts lower on Amex (about 1.3 to 1.5 at step 100) than on Alfa (2.9 to 3.1) or Home Credit (5.0), which fits this. The large order effect probably has a narrower cause than order itself. The encoder keeps its last hidden state, so on ordered histories the embedding is weighted towards the latest statement, and on shuffled histories towards a random month. In a competition whose label is default after the last statement, the latest statement carries most of the signal. The shuffled control therefore tests access to the latest statement more than it tests sequence order. None of these explanations has been tested.
