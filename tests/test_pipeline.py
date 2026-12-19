@@ -418,6 +418,17 @@ def replications(root, rng):
         run(env, "src/06_pretrain.py", "--split", "random", "--pool", "all", *small)
         run(env, "src/06_pretrain.py", "--split", "random", "--pool", "all", "--shuffle", *small)
         emb = dsroot / "data" / ds / "embeddings"
+        run(env, "src/06_pretrain.py", "--split", "random", "--pool", "0", *small)
+        run(env, "src/12_diagnostics.py", "--n-match", "64", "--group", "16", "--n-probe", "200")
+        diag = dsroot / "results" / "replications" / ds / "diagnostics"
+        au = json.loads((diag / "audit.json").read_text())
+        assert au["all_passed"] and set(au["A4"]) == {"coles_random_p0", "coles_random_pall", "coles_random_pall_shuf"}, au
+        assert au["A4"]["coles_random_p0"]["pool_size"] == 0 and (ds != "amex" or au["A3_fields_checked"] > 0)
+        m = pd.read_csv(diag / "match.csv")
+        assert len(m) == 3 and m.top1_among_16.between(0, 1).all() and (m.histories == 64).all()
+        pr = pd.read_csv(diag / "probe.csv")
+        assert set(pr.embedding) == {"coles_random_p0", "coles_random_pall", "coles_random_pall_shuf"} and (pr.r2 <= 1).all()
+        shutil.rmtree(emb / "coles_random_p0")
         info = json.loads((emb / "coles_random_pall" / "run.json").read_text())
         from splits import make_splits
         sp = make_splits(feats.app_id.to_numpy(), feats.flag.to_numpy(), feats["product"].to_numpy(), "random", 42)
@@ -467,6 +478,20 @@ def replications(root, rng):
         (kb / "input" / "alfa-grid" / "results" / "predictions").symlink_to(root / "results" / "predictions")
         wb = run_kernel("bootstrap", kb, {"DATASET": repr(ds), "ARGS": repr(["--n-boot", "20", "--workers", "1"])})
         assert len(pd.read_csv(wb / "results" / "replications" / ds / "paired_bootstrap.csv")) == 4
+        kd = root / f"k_diag_{ds}"
+        (kd / "input" / "rep" / ds).mkdir(parents=True)
+        for sub in ("features", "sequences"):
+            (kd / "input" / "rep" / ds / sub).symlink_to(w / ds / sub)
+        (kd / "input" / "alfa-seq").mkdir(parents=True)
+        (kd / "input" / "alfa-seq" / "sequences").symlink_to(root / "data" / "sequences")
+        for tag in ("coles_random_pall", "coles_random_pall_shuf"):
+            (kd / "input" / tag / "embeddings").mkdir(parents=True)
+            (kd / "input" / tag / "embeddings" / tag).symlink_to(emb / tag)
+        (kd / "input" / "p0" / "embeddings").mkdir(parents=True)
+        (kd / "input" / "p0" / "embeddings" / "coles_random_p0").symlink_to(wp / "embeddings" / "coles_random_pall")
+        wd = run_kernel("diagnostics", kd, {"DATASET": repr(ds)})
+        dd = wd / "results" / "replications" / ds / "diagnostics"
+        assert json.loads((dd / "audit.json").read_text())["all_passed"] and len(pd.read_csv(dd / "match.csv")) == 3
     assert sorted(p.name for p in (root / "results").iterdir()) == alfa_results
 
 
