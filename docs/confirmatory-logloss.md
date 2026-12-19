@@ -29,3 +29,9 @@ C2: in the same 8 cells, the Brier difference is negative with its 95 percent bo
 C3: the median calibration slope of A over the 20 draws lies between 0.8 and 1.25 at 50, 100 and 200 defaults, for each encoder.
 
 Results at 200 defaults are reported but are not part of C1 or C2. C2 and C3 are reported as passed or failed separately from C1. Every outcome is reported, including failure.
+
+## Outcome (added after the run, 2026-12-19)
+
+The protocol above is unchanged since commit 3e27aaa. The run used commit 50a6e9c; its files are in results/validation/ (grid CSVs with eval_set val, paired_bootstrap.csv, calibration_summary.csv). The first launch of the validation grids at 0afcedb scored the same models but stopped in a summary step of the Kaggle wrapper; it was rerun unchanged after that wrapper fix, and no validation number was looked at in between.
+
+C1 passed in all 8 cells: the AUC gain of logreg_ll on embeddings over tuned LightGBM on features ranged from 0.037 to 0.043 at 50 defaults and 0.022 to 0.027 at 100 defaults, every Holm-adjusted p below 0.0001. C2 passed in all 8 cells: every Brier difference was negative with its 95 percent interval below zero. C3 passed in all 12 cells: median calibration slopes ran from 0.91 to 0.98. At 200 defaults, reported but outside the criteria, the gain was 0.0075 to 0.0124 with Holm p from 0.0001 to 0.021. The variant is confirmed.
