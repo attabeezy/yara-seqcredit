@@ -386,8 +386,8 @@ def replications(root, rng):
 
         # kernel wrappers with DATASET set; an Alfa folder is attached too and must be ignored
         kp = root / f"k_pretrain_{ds}"
-        (kp / "input" / "rep").mkdir(parents=True)
-        (kp / "input" / "rep" / ds).symlink_to(w / ds)
+        (kp / "input" / "rep" / ds).mkdir(parents=True)        # rglob does not enter symlinked folders
+        (kp / "input" / "rep" / ds / "sequences").symlink_to(w / ds / "sequences")
         (kp / "input" / "alfa-seq").mkdir(parents=True)
         (kp / "input" / "alfa-seq" / "sequences").symlink_to(root / "data" / "sequences")
         wp = run_kernel("pretrain", kp, {"DATASET": repr(ds), "ARGS": repr(["--pool", "50", "--steps", "3",
@@ -395,8 +395,8 @@ def replications(root, rng):
         e = pd.read_parquet(wp / "embeddings" / "coles_random_pall" / "embeddings.parquet")
         assert (e.app_id.to_numpy() == feats.app_id.to_numpy()).all()
         kg = root / f"k_grid_{ds}"
-        (kg / "input" / "rep").mkdir(parents=True)
-        (kg / "input" / "rep" / ds).symlink_to(w / ds)
+        (kg / "input" / "rep" / ds).mkdir(parents=True)
+        (kg / "input" / "rep" / ds / "features").symlink_to(w / ds / "features")
         (kg / "input" / "alfa-feat").mkdir(parents=True)
         (kg / "input" / "alfa-feat" / "features").symlink_to(root / "data" / "features")
         (kg / "input" / "pre" / "embeddings").mkdir(parents=True)
@@ -408,8 +408,8 @@ def replications(root, rng):
         assert len(pd.read_csv(rg / "baselines_random.csv")) == 2 and (rg / "grid_summary.csv").exists()
         assert pd.read_csv(rg / "baselines_random.csv").n_test.iloc[0] == len(sp["test"])
         kb = root / f"k_boot_{ds}"
-        (kb / "input").mkdir(parents=True)
-        (kb / "input" / "g").symlink_to(wg)
+        (kb / "input" / "g" / "results" / "replications" / ds).mkdir(parents=True)
+        (kb / "input" / "g" / "results" / "replications" / ds / "predictions").symlink_to(rg / "predictions")
         (kb / "input" / "alfa-grid" / "results").mkdir(parents=True)
         (kb / "input" / "alfa-grid" / "results" / "predictions").symlink_to(root / "results" / "predictions")
         wb = run_kernel("bootstrap", kb, {"DATASET": repr(ds), "ARGS": repr(["--n-boot", "20", "--workers", "1"])})
