@@ -72,4 +72,4 @@ LightGBM needs feature_pre_filter off when min_child_samples varies between tria
 
 ## Open items
 
-The Home Credit rules allow academic and non-commercial use but no redistribution (see docs/release-considerations.md); whether work for YARA counts as non-commercial is unconfirmed. The Amex data-use clause has not been read. Whether Amex non-defaults were subsampled is unconfirmed. The licence of the larger Alfa repo is unstated. Whether ID order reflects calendar time is unconfirmed. Whether the licence tag set by the uploader matches the original rights holder's terms is not confirmed. Release plans are in docs/release-considerations.md.
+The Home Credit and Amex rules allow academic and non-commercial use but no redistribution (see docs/release-considerations.md); whether work for YARA counts as non-commercial is unconfirmed. Whether Amex non-defaults were subsampled is unconfirmed. The licence of the larger Alfa repo is unstated. Whether ID order reflects calendar time is unconfirmed. Whether the licence tag set by the uploader matches the original rights holder's terms is not confirmed. Release plans are in docs/release-considerations.md.
