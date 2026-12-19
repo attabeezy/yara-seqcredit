@@ -2,6 +2,8 @@
 
 We vary the number of labelled defaults (50 to 13,554) and the size of the unlabelled pool, and compare a contrastively pretrained GRU encoder (CoLES-style) with LightGBM tuned on hand-built features. Both get the same tuning at every budget. Alfa card transactions are the main dataset; Home Credit and Amex are replications. Every comparison and replication criterion was fixed in a committed protocol before scoring.
 
+Paper: [PDF](docs/tmlr-submission/paper.pdf) (under review at TMLR; source in [docs/tmlr-submission/](docs/tmlr-submission/)).
+
 ## Results
 
 AUC of the encoder minus tuned LightGBM on features, random split, paired bootstrap with Holm correction. ns: not significant at 0.05.
@@ -40,7 +42,7 @@ yara-seqcredit/
 │   ├── *-protocol.md           fixed before scoring, outcomes appended
 │   ├── confirmatory-logloss.md · amex-diagnostics.md
 │   ├── references.md           reading status of every citation
-│   └── tmlr-submission/        paper (main.tex, figures/, tables/)
+│   └── tmlr-submission/        paper (paper.pdf, main.tex, figures/, tables/)
 ├── tests/test_pipeline.py      end-to-end test, synthetic data
 └── tools/check_refs.py         DOI check against Crossref
 ```
