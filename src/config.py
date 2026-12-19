@@ -1,15 +1,21 @@
-"""Shared constants for the Alfa label-efficiency project."""
+"""Shared constants for the label-efficiency project (Alfa and its replications)."""
 import os
 from pathlib import Path
 
 # SEQCREDIT_ROOT lets tests run the scripts against a throwaway folder
 ROOT = Path(os.environ.get("SEQCREDIT_ROOT", Path(__file__).resolve().parents[1]))
-DATA = ROOT / "data"
+# SEQCREDIT_DATASET picks a replication (homecredit, amex); its data and
+# results live in their own folders so nothing mixes with Alfa.
+DATASET = os.environ.get("SEQCREDIT_DATASET", "alfa")
+REPLICATIONS = ("homecredit", "amex")
+if DATASET not in ("alfa", *REPLICATIONS):
+    raise SystemExit(f"unknown SEQCREDIT_DATASET {DATASET!r}")
+DATA = ROOT / "data" if DATASET == "alfa" else ROOT / "data" / DATASET
 RAW_CACHE = DATA / "raw_cache"      # shards live here only while being processed
 FEATURES = DATA / "features"        # one parquet of per-history features per shard
 SEQUENCES = DATA / "sequences"      # one npz of truncated transaction sequences per shard
 EMBEDDINGS = DATA / "embeddings"    # one folder of per-history encoder embeddings per run
-RESULTS = ROOT / "results"
+RESULTS = ROOT / "results" if DATASET == "alfa" else ROOT / "results" / "replications" / DATASET
 PREDICTIONS = RESULTS / "predictions"  # per-row test predictions, kept out of git
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 

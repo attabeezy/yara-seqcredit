@@ -3,6 +3,7 @@ __pycache__/
 /.cache/
 /data/
 /results/predictions/
+/results/replications/*/predictions/
 *.log
 # LaTeX build files
 /docs/paper/*.aux

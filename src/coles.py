@@ -21,10 +21,16 @@ class Sequences:
 
     def __init__(self, files):
         parts = {k: [] for k in FIELDS}
+        ready = set()
         for f in files:
             with np.load(f) as z:
                 for k in FIELDS:
                     parts[k].append(z[k])
+                ready.add(bool(z["nums_ready"]) if "nums_ready" in z else False)
+        if len(ready) != 1:
+            raise ValueError("sequence files mix raw and preprocessed numeric fields")
+        # replication builds store numeric fields already scaled (src/10_build_replication.py)
+        self.nums_ready = ready.pop()
         for k in FIELDS:
             setattr(self, k, np.concatenate(parts[k]))
         self.lengths = self.lengths.astype(np.int64)
@@ -51,7 +57,8 @@ class Sequences:
         valid = np.arange(width)[None, :] < lens[:, None]
         idx = np.where(valid, idx, 0)
         cats = np.where(valid[..., None], self.cats[idx], 0).astype(np.int64)
-        nums = np.where(valid[..., None], transform_nums(self.nums[idx]), 0).astype(np.float32)
+        x = self.nums[idx] if self.nums_ready else transform_nums(self.nums[idx])
+        nums = np.where(valid[..., None], x, 0).astype(np.float32)
         return (torch.from_numpy(cats).to(device), torch.from_numpy(nums).to(device),
                 torch.from_numpy(lens))
 

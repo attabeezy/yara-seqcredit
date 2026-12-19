@@ -1,4 +1,5 @@
-"""End-to-end test on synthetic shards with the Alfa schema. No network, no real data.
+"""End-to-end test on synthetic shards with the Alfa schema, and on fake Home
+Credit and Amex files for the replications. No network, no real data.
 
 Runs feature building, sequence building, pretraining (trained, untrained and
 shuffled), the grid on features and on embeddings, the label-permutation
@@ -51,6 +52,63 @@ def synthetic_shard(path, start_id, rng):
         rows.append({"app_id": start_id + i, "transactions": tx.tolist(),
                      "product": int(rng.integers(0, 5)), "flag": flag})
     pq.write_table(pa.Table.from_pylist(rows), path)
+
+
+AMEX_CATS = ["B_30", "B_38", "D_114", "D_116", "D_117", "D_120", "D_126", "D_63", "D_64", "D_66", "D_68"]
+
+
+def fake_home_credit(d, rng, n=900):
+    """Home Credit layout: applications plus three history tables; the last 30
+    applications have no history and one instalment row belongs to no application."""
+    d.mkdir(parents=True)
+    ids = np.sort(rng.choice(np.arange(100000, 200000), n, replace=False))
+    risk = rng.random(n) < 0.2
+    y = (rng.random(n) < np.where(risk, 0.4, 0.04)).astype(int)
+    pd.DataFrame({"SK_ID_CURR": ids, "TARGET": y, "AMT_INCOME_TOTAL": 1.0}).to_csv(d / "application_train.csv", index=False)
+    inst, pos, card = [], [], []
+    for i, a in enumerate(ids[:-30]):
+        k = int(rng.integers(1, 60))
+        due = -np.sort(rng.integers(1, 2000, k))[::-1]
+        late = rng.integers(0, 40 if risk[i] else 5, k)
+        amt = rng.uniform(1000, 9000, k)
+        paid = amt * np.where(rng.random(k) < (0.3 if risk[i] else 0.02), 0.5, 1.0)
+        paid[rng.random(k) < 0.02] = np.nan
+        inst += [dict(SK_ID_PREV=1, SK_ID_CURR=a, NUM_INSTALMENT_VERSION=1, NUM_INSTALMENT_NUMBER=j,
+                      DAYS_INSTALMENT=due[j], DAYS_ENTRY_PAYMENT=due[j] + late[j], AMT_INSTALMENT=amt[j],
+                      AMT_PAYMENT=paid[j]) for j in range(k)]
+        pos += [dict(SK_ID_PREV=2, SK_ID_CURR=a, MONTHS_BALANCE=-m - 1, CNT_INSTALMENT=12.0,
+                     CNT_INSTALMENT_FUTURE=float(m), NAME_CONTRACT_STATUS=rng.choice(["Active", "Completed"]),
+                     SK_DPD=int(risk[i]) * m, SK_DPD_DEF=0) for m in range(int(rng.integers(0, 15)))]
+        if rng.random() < 0.3:
+            card += [dict(SK_ID_PREV=3, SK_ID_CURR=a, MONTHS_BALANCE=-m - 1, AMT_BALANCE=rng.uniform(0, 5e4),
+                          AMT_DRAWINGS_ATM_CURRENT=rng.choice([np.nan, 100.0]),
+                          NAME_CONTRACT_STATUS=rng.choice(["Active", "Demand"]), SK_DPD=0)
+                     for m in range(int(rng.integers(1, 12)))]
+    inst.append(dict(SK_ID_PREV=9, SK_ID_CURR=999999, NUM_INSTALMENT_VERSION=1, NUM_INSTALMENT_NUMBER=0,
+                     DAYS_INSTALMENT=-5, DAYS_ENTRY_PAYMENT=-5, AMT_INSTALMENT=0.0, AMT_PAYMENT=1.0))
+    pd.DataFrame(inst).to_csv(d / "installments_payments.csv", index=False)
+    pd.DataFrame(pos).to_csv(d / "POS_CASH_balance.csv", index=False)
+    pd.DataFrame(card).to_csv(d / "credit_card_balance.csv", index=False)
+
+
+def fake_amex(d, rng, n=900):
+    """Amex layout: labels plus monthly statements in shuffled row order."""
+    d.mkdir(parents=True)
+    cust = [f"{h:064x}" for h in rng.integers(0, 2**62, n)]
+    risk = rng.random(n) < 0.3
+    y = (rng.random(n) < np.where(risk, 0.7, 0.1)).astype(int)
+    pd.DataFrame({"customer_ID": cust, "target": y}).to_csv(d / "train_labels.csv", index=False)
+    months = pd.date_range("2017-03-01", "2018-03-01", freq="MS")
+    rows = []
+    for i, c in enumerate(cust):
+        for m in months[-int(rng.integers(1, 14)):]:
+            row = {"customer_ID": c, "S_2": (m + pd.Timedelta(days=int(rng.integers(0, 28)))).strftime("%Y-%m-%d")}
+            row.update({f"P_{j}": rng.normal(1.0 if risk[i] else 0.0) if rng.random() > 0.1 else np.nan
+                        for j in range(5)})
+            row.update({cc: rng.choice(["CO", "CR"]) if cc in ("D_63", "D_64")
+                        else (float(rng.integers(0, 3)) if rng.random() > 0.2 else np.nan) for cc in AMEX_CATS})
+            rows.append(row)
+    pd.DataFrame(rows).sample(frac=1, random_state=0).to_csv(d / "train_data.csv", index=False)
 
 
 def run(env, *cmd):
@@ -259,7 +317,104 @@ def main():
                               "--set", 'ARGS=["--pool","10"]', "--sources", "a/b", "--dry-run"],
                              cwd=REPO, capture_output=True, text=True, check=True).stdout
         assert "yara-seqcredit-pretrain-x" in dry and "ARGS = ['--pool', '10']" in dry and "a/b" in dry
+        replications(root, rng)
     print("all pipeline tests passed")
+
+
+def replications(root, rng):
+    """Home Credit and Amex: build kernel, pretraining, grid, bootstrap and
+    calibration under SEQCREDIT_DATASET, kept apart from the Alfa folders."""
+    build = importlib.import_module("10_build_replication")
+    keep, lengths = build.keep_last(np.array([0, 0, 0, 1, 2, 2]), 4, 2)
+    assert keep.tolist() == [False, True, True, True, True, True] and lengths.tolist() == [2, 1, 2, 0]
+    alfa_results = sorted(p.name for p in (root / "results").iterdir())
+    for ds, fake, slices in (("homecredit", fake_home_credit, ["--min-len", "8", "--max-len", "64"]),
+                             ("amex", fake_amex, ["--min-len", "3", "--max-len", "13"])):
+        k = root / f"k_build_{ds}"
+        fake(k / "input" / "comp", rng)
+        w = run_kernel("replication", k, {"DATASET": repr(ds)})
+        feats = pd.read_parquet(w / ds / "features" / f"train_{ds}.parquet")
+        z = np.load(w / ds / "sequences" / f"train_{ds}.npz")
+        assert len(feats) == 900 and (feats.app_id.to_numpy() == z["app_id"]).all() and (feats["product"] == 0).all()
+        assert z["lengths"].sum() == len(z["cats"]) == len(z["nums"]) and z["lengths"].min() >= 1
+        assert z["cats"].min() >= 1 and np.isfinite(z["nums"].astype(np.float32)).all() and bool(z["nums_ready"])
+        if ds == "homecredit":
+            raw = pd.read_csv(k / "input" / "comp" / "installments_payments.csv")
+            app = pd.read_csv(k / "input" / "comp" / "application_train.csv")
+            r = feats.iloc[5]
+            t = raw[raw.SK_ID_CURR == r.app_id].sort_values("DAYS_INSTALMENT", kind="stable")
+            assert r.inst_count == len(t) and np.isclose(r.inst_AMT_PAYMENT_mean, t.AMT_PAYMENT.mean())
+            assert np.isclose(r.inst_days_late_max, (t.DAYS_ENTRY_PAYMENT - t.DAYS_INSTALMENT).max())
+            assert (feats.app_id.to_numpy() == np.sort(app.SK_ID_CURR)).all()
+            empty = (feats[["inst_count", "pos_count", "card_count"]].sum(axis=1) == 0).to_numpy()
+            starts = np.r_[0, np.cumsum(z["lengths"])[:-1]]
+            assert empty.sum() == 30 and (z["lengths"][empty] == 1).all() and (z["cats"][starts[empty], 0] == 4).all()
+        else:
+            raw = pd.read_csv(k / "input" / "comp" / "train_data.csv")
+            lab = pd.read_csv(k / "input" / "comp" / "train_labels.csv").sort_values("customer_ID")
+            r = feats.iloc[5]
+            t = raw[raw.customer_ID == lab.customer_ID.iloc[5]].sort_values("S_2")
+            assert r.flag == lab.target.iloc[5] and r.n_statements == len(t) == z["lengths"][5]
+            assert np.isclose(r.P_0_mean, t.P_0.mean()) and r.D_63_last == ["CO", "CR"].index(t.D_63.iloc[-1])
+        dsroot = root / f"r_{ds}"
+        (dsroot / "data" / ds).mkdir(parents=True)
+        for sub in ("features", "sequences"):
+            (dsroot / "data" / ds / sub).symlink_to(w / ds / sub)
+        env = {**os.environ, "SEQCREDIT_ROOT": str(dsroot), "SEQCREDIT_DATASET": ds}
+        small = ["--steps", "30", "--batch", "32", "--hidden", "16", "--embed-batch", "256", *slices]
+        run(env, "src/06_pretrain.py", "--split", "random", "--pool", "all", *small)
+        run(env, "src/06_pretrain.py", "--split", "random", "--pool", "all", "--shuffle", *small)
+        emb = dsroot / "data" / ds / "embeddings"
+        info = json.loads((emb / "coles_random_pall" / "run.json").read_text())
+        from splits import make_splits
+        sp = make_splits(feats.app_id.to_numpy(), feats.flag.to_numpy(), feats["product"].to_numpy(), "random", 42)
+        assert set(np.load(emb / "coles_random_pall" / "pool_app_id.npy")) == set(feats.app_id.to_numpy()[sp["train"]])
+        assert info["pool_size"] == len(sp["train"])
+        grid = ["--split", "random", "--budgets", "10,20", "--draws", "2", "--trials", "2", "--max-rounds", "30",
+                "--models", "lgbm,logreg,logreg_ll"]
+        run(env, "src/02_run_baselines.py", *grid)
+        for tag in ("coles_random_pall", "coles_random_pall_shuf"):
+            run(env, "src/02_run_baselines.py", *grid, "--features-dir", str(emb / tag), "--tag", tag)
+        res = dsroot / "results" / "replications" / ds
+        assert len(pd.read_csv(res / "baselines_random.csv")) == 12
+        run(env, "src/07_paired_bootstrap.py", "--n-boot", "30", "--workers", "2")
+        pb = pd.read_csv(res / "paired_bootstrap.csv")
+        assert set(pb.family) == {"primary", "same_head", "logloss", "order"}, pb.family.unique()
+        run(env, "src/08_calibration.py", "--workers", "2", "--curve-budgets", "10,20")
+        assert len(pd.read_csv(res / "calibration_runs.csv")) == 36
+        assert not (dsroot / "results" / "paired_bootstrap.csv").exists()
+
+        # kernel wrappers with DATASET set; an Alfa folder is attached too and must be ignored
+        kp = root / f"k_pretrain_{ds}"
+        (kp / "input" / "rep").mkdir(parents=True)
+        (kp / "input" / "rep" / ds).symlink_to(w / ds)
+        (kp / "input" / "alfa-seq").mkdir(parents=True)
+        (kp / "input" / "alfa-seq" / "sequences").symlink_to(root / "data" / "sequences")
+        wp = run_kernel("pretrain", kp, {"DATASET": repr(ds), "ARGS": repr(["--pool", "50", "--steps", "3",
+                        "--hidden", "16", *slices, "--tag", "coles_random_pall"])})
+        e = pd.read_parquet(wp / "embeddings" / "coles_random_pall" / "embeddings.parquet")
+        assert (e.app_id.to_numpy() == feats.app_id.to_numpy()).all()
+        kg = root / f"k_grid_{ds}"
+        (kg / "input" / "rep").mkdir(parents=True)
+        (kg / "input" / "rep" / ds).symlink_to(w / ds)
+        (kg / "input" / "alfa-feat").mkdir(parents=True)
+        (kg / "input" / "alfa-feat" / "features").symlink_to(root / "data" / "features")
+        (kg / "input" / "pre" / "embeddings").mkdir(parents=True)
+        (kg / "input" / "pre" / "embeddings" / "coles_random_pall").symlink_to(wp / "embeddings" / "coles_random_pall")
+        tiny = ["--split", "random", "--budgets", "10", "--draws", "1", "--trials", "1", "--max-rounds", "20"]
+        wg = run_kernel("grid", kg, {"DATASET": repr(ds), "JOBS": repr([tiny, tiny + ["--features-dir",
+                        f"data/{ds}/embeddings/coles_random_pall", "--tag", "coles_random_pall"]])})
+        rg = wg / "results" / "replications" / ds
+        assert len(pd.read_csv(rg / "baselines_random.csv")) == 2 and (rg / "grid_summary.csv").exists()
+        assert pd.read_csv(rg / "baselines_random.csv").n_test.iloc[0] == len(sp["test"])
+        kb = root / f"k_boot_{ds}"
+        (kb / "input").mkdir(parents=True)
+        (kb / "input" / "g").symlink_to(wg)
+        (kb / "input" / "alfa-grid" / "results").mkdir(parents=True)
+        (kb / "input" / "alfa-grid" / "results" / "predictions").symlink_to(root / "results" / "predictions")
+        wb = run_kernel("bootstrap", kb, {"DATASET": repr(ds), "ARGS": repr(["--n-boot", "20", "--workers", "1"])})
+        assert len(pd.read_csv(wb / "results" / "replications" / ds / "paired_bootstrap.csv")) == 4
+    assert sorted(p.name for p in (root / "results").iterdir()) == alfa_results
 
 
 if __name__ == "__main__":

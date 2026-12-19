@@ -74,7 +74,7 @@ def main():
     print(f"{tag}: {len(seq)} histories, pool {len(pool)}, device {device}, "
           f"loaded in {time.time() - t0:.0f}s", flush=True)
 
-    model = Encoder(seq.vocab, hidden=args.hidden).to(device)
+    model = Encoder(seq.vocab, n_num=seq.nums.shape[1], hidden=args.hidden).to(device)
     log = []
     if len(pool):
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr)

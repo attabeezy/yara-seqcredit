@@ -5,7 +5,8 @@ results/predictions/ folders are gathered into one folder of links. Runs
 src/07_paired_bootstrap.py (with ARGS) and src/08_calibration.py, which write
 paired_bootstrap.csv and the calibration files to results/. VALIDATION picks
 the validation predictions (results/validation/predictions/) instead of the
-test ones.
+test ones. DATASET picks a replication (homecredit, amex): only predictions
+under results/replications/<dataset>/ are used, and output goes there too.
 """
 import os
 import subprocess
@@ -16,6 +17,7 @@ import pandas as pd
 
 ARGS = []
 VALIDATION = False                 # True: use the validation predictions instead of the test ones
+DATASET = "alfa"
 
 REPO = "https://github.com/attabeezy/yara-seqcredit"
 SRC = Path("/tmp/repo")
@@ -31,6 +33,8 @@ preds.mkdir()
 for f in sorted(INPUT.rglob("predictions/*.parquet")):
     if (f.parent.parent.name == "validation") != VALIDATION:
         continue
+    if not (DATASET in f.parts if DATASET != "alfa" else "replications" not in f.parts):
+        continue
     link = preds / f.name
     if link.exists():
         # every grid kernel writes the test rows of its tags; equal copies are fine
@@ -42,7 +46,7 @@ for f in sorted(INPUT.rglob("predictions/*.parquet")):
 if not any(preds.iterdir()):
     sys.exit(f"no prediction files found under {INPUT} (VALIDATION={VALIDATION})")
 print("commit", commit, "| prediction files:", len(list(preds.iterdir())), flush=True)
-env = {**os.environ, "SEQCREDIT_ROOT": str(OUT)}
+env = {**os.environ, "SEQCREDIT_ROOT": str(OUT), "SEQCREDIT_DATASET": DATASET}
 subprocess.run([sys.executable, "src/07_paired_bootstrap.py", "--predictions", str(preds), *ARGS],
                cwd=SRC, check=True, env=env)
 subprocess.run([sys.executable, "src/08_calibration.py", "--predictions", str(preds)],
