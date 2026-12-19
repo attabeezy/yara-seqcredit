@@ -20,37 +20,69 @@ On Alfa the encoder wins only with very few labels; boosting wins from about 1,6
 
 Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstrap.csv. Full outcomes against each protocol: docs/finetune-protocol.md, docs/replication-protocol.md, docs/confirmatory-logloss.md, docs/amex-diagnostics.md.
 
+## Pipeline
+
+```mermaid
+flowchart LR
+    subgraph DATA["Data"]
+        A[("Alfa<br/>mllab/alfa_ct")]
+        R[("Home Credit · Amex<br/>Kaggle")]
+    end
+    subgraph BUILD["Build"]
+        F["01 features"]
+        S["05 sequences"]
+        RB["10 replication build<br/>features + sequences"]
+    end
+    subgraph LEARN["Learn"]
+        P["06 pretrain<br/>contrastive GRU<br/>pools 0 → all"]
+        G["02 grid<br/>tuned LightGBM · logistic<br/>budgets 50 → 13,554"]
+        FT["11 fine-tune"]
+    end
+    subgraph EVAL["Evaluate"]
+        B["07 paired bootstrap<br/>Holm per family"]
+        C["08 calibration"]
+        D["12 audit · diagnostics"]
+    end
+    A --> F & S
+    R --> RB
+    F -- features --> G
+    RB -- features --> G
+    S --> P
+    RB -- sequences --> P
+    P -- embeddings --> G
+    P -- encoder --> FT
+    P -- encoder --> D
+    G -- predictions --> B & C
+    FT -- predictions --> B & C
+    B & C --> OUT[["results/ · docs/*-protocol.md"]]
+    D --> OUT
+```
+
+Every stage runs as a Kaggle kernel (`kaggle/<stage>/`, pushed with `python kaggle/push.py <stage>`) that clones this repository, so push code first. `python tests/test_pipeline.py` runs the whole chain locally on synthetic data (no network, about 30 minutes). Set `SEQCREDIT_DATASET=homecredit` or `amex` for a replication.
+
 ## Repository
 
 ```
-src/
-  00_profile_columns.py      check the Alfa column order
-  01_build_features.py       hand-built features per history
-  02_run_baselines.py        tuned LightGBM and logistic regression grid, on features or embeddings
-  03_summarize_baselines.py  aggregate every grid into grid_summary.csv
-  04_learning_curves.py      baseline learning curves
-  05_build_sequences.py      Alfa event sequences for the encoder
-  06_pretrain.py             contrastive pretraining on a nested pool, then embed every history
-  07_paired_bootstrap.py     paired comparisons, Holm within each family
-  08_calibration.py          calibration slope, ECE, Brier, reliability
-  09_profile_replications.py profile Home Credit and Amex
-  10_build_replication.py    replication features and sequences in the Alfa layout
-  11_finetune.py             end-to-end fine-tuning
-  12_diagnostics.py          audit and diagnostics of the replications
-  coles.py, splits.py, ...   shared modules
-kaggle/                      one kernel per stage; push with python kaggle/push.py <kernel>
-results/                     Alfa grids, bootstrap, calibration
-  replications/              the same for Home Credit and Amex
-docs/
-  *-protocol.md, confirmatory-logloss.md, amex-diagnostics.md
-                             protocols fixed before scoring, outcomes appended
-  references.md              reference list with reading status
-  tmlr-submission/           paper draft
-tests/test_pipeline.py       end-to-end run on synthetic data
-tools/check_refs.py          DOI check against Crossref
+yara-seqcredit/
+├── src/                        pipeline, numbered in run order
+│   ├── 00–05                   Alfa: profile, features, grid, summary, curves, sequences
+│   ├── 06_pretrain.py          contrastive pretraining, embeds every history
+│   ├── 07–08                   paired bootstrap, calibration
+│   ├── 09–10                   replication profile and build
+│   ├── 11_finetune.py          end-to-end fine-tuning
+│   ├── 12_diagnostics.py       audit and diagnostics
+│   └── coles.py · splits.py …  shared modules
+├── kaggle/                     one kernel per stage + push.py
+├── results/                    Alfa grids, bootstrap, calibration
+│   └── replications/           Home Credit, Amex
+├── docs/
+│   ├── *-protocol.md           fixed before scoring, outcomes appended
+│   ├── confirmatory-logloss.md · amex-diagnostics.md
+│   ├── references.md           reading status of every citation
+│   └── tmlr-submission/        paper draft
+├── tests/test_pipeline.py      end-to-end test, synthetic data
+└── tools/check_refs.py         DOI check against Crossref
 ```
-
-Heavy work runs on Kaggle; kernels clone this repository, so push code first. `python tests/test_pipeline.py` runs everything locally on synthetic data (no network, about 30 minutes). Set SEQCREDIT_DATASET=homecredit or amex for a replication.
 
 ## Data
 
