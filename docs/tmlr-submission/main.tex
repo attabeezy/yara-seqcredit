@@ -1,0 +1,161 @@
+\documentclass[10pt]{article} % For LaTeX2e
+\usepackage{tmlr}
+% If accepted, instead use the following line for the camera-ready submission:
+%\usepackage[accepted]{tmlr}
+% To de-anonymize and remove mentions to TMLR (for example for posting to preprint servers), instead use the following:
+%\usepackage[preprint]{tmlr}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+% Writing notes for this draft (delete before submission):
+%  - Quote only numbers a script produced, and name the result file in a
+%    comment beside each one.
+%  - Mark any citation not read in full until it has been; check every DOI
+%    with tools/check_refs.py before it enters references.bib.
+%  - The submission must be anonymous: no names, no github.com/attabeezy
+%    links; code goes to an anonymised mirror.
+
+\title{Working title: When Does a Pretrained Sequence Encoder Beat Tuned Boosting for Default Prediction? Label Budgets, Pool Sizes and Calibration}
+
+% Authors must not appear in the submitted version. They are hidden as long
+% as the tmlr package is used without the [accepted] or [preprint] options.
+\author{\name Anonymous authors \\
+      \addr Paper under double-blind review}
+
+\def\month{MM}  % Insert correct month for camera-ready version
+\def\year{YYYY} % Insert correct year for camera-ready version
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}} % Insert correct link to OpenReview for camera-ready version
+
+
+\begin{document}
+
+
+\maketitle
+
+\begin{abstract}
+% One paragraph, written last: the question, the design (budgets, pools,
+% controls, pre-specified comparisons), the Alfa result, the replication
+% outcome and the calibration finding, stated as plainly as the results are.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+% The question (CLAUDE.md, "The question"): at what number of labelled
+% defaults, and at what size of unlabeled pool, does a pretrained sequence
+% encoder beat a carefully tuned conventional model, and are its
+% probabilities trustworthy? Why it matters for lenders with few defaults.
+% Contributions: the budget-by-pool design with matched tuning; controls on
+% every neural curve; comparisons and replication criteria fixed before
+% scoring; calibration beside ranking; candid replication outcome.
+
+\section{Related work}
+\label{sec:related}
+% Contrastive pretraining for event sequences (CoLES); self-supervised
+% models for transaction data; boosting versus deep models on tabular data;
+% label efficiency and learning curves; calibration of classifiers.
+% Every citation checked with tools/check_refs.py; mark any not read in full.
+
+\section{Data}
+\label{sec:data}
+% Alfa (main): CLAUDE.md "Verified facts"; data/alfa_open_summary.csv.gz.
+% Home Credit and Amex (replications): results/replications/profile.json;
+% build in docs/replication-protocol.md. Histories only, no application form.
+% Amex non-defaults subsampled at 5 percent (competition data page).
+% Licences and terms: docs/release-considerations.md.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Splits and label budgets}
+% src/splits.py; budgets and draws (src/02_run_baselines.py); random split
+% stratified by flag and product, and the ID-order split (say "ID order").
+
+\subsection{Conventional baselines}
+% Hand-built features (src/01_build_features.py, src/10_build_replication.py);
+% LightGBM random search and logistic regression, inner cross-validation on
+% the labelled subset only (src/02_run_baselines.py).
+
+\subsection{Pretrained sequence encoder}
+% Encoder and contrastive loss (src/coles.py); nested pools from the training
+% part only, fixed step count (src/06_pretrain.py); frozen embeddings through
+% the same grid as the features.
+
+\subsection{Fine-tuning}
+% docs/finetune-protocol.md; src/11_finetune.py.
+
+\subsection{Controls}
+% Shuffled-sequence and label-permutation controls; untrained encoder (pool 0).
+
+\subsection{Inference and calibration}
+% Paired hierarchical bootstrap over test rows and label draws, Holm within
+% family (src/07_paired_bootstrap.py); calibration slope, ECE, Brier and mean
+% predicted over observed rate (src/08_calibration.py, src/metrics.py).
+
+\subsection{What was fixed before scoring}
+% Timeline with commits: comparisons named before running; logreg_ll added
+% after the calibration analysis and confirmed on validation
+% (docs/confirmatory-logloss.md); replication protocol and Amex predictions
+% (docs/replication-protocol.md); fine-tuning protocol.
+
+\section{Results on Alfa}
+\label{sec:alfa}
+
+\subsection{Frozen encoder against tuned boosting}
+% results/paired_bootstrap.csv (family primary), results/learning_curves.png,
+% results/grid_summary.csv.
+
+\subsection{Pool size, sequence order and the controls}
+% Families pretrain and order; permutation controls (results/*_perm_random.csv).
+
+\subsection{Robustness: pretraining seeds and the ID-order split}
+% coles_random_pall_s43/_s44 and the time split in results/paired_bootstrap.csv.
+
+\subsection{Calibration and the log-loss-tuned head}
+% results/calibration_summary.csv, results/calibration.png; logreg_ll labelled
+% as not pre-specified; confirmation in results/validation/.
+
+\subsection{Fine-tuning}
+% ft_* families in results/paired_bootstrap.csv (pending Kaggle runs).
+
+\section{Replications on Home Credit and Amex}
+\label{sec:replications}
+% Criteria R1 to R5 and outcomes per dataset (docs/replication-protocol.md,
+% results/replications/<dataset>/); the Amex predictions recorded before its
+% results, and how they fared; post hoc interpretation, labelled as such.
+
+\section{Discussion}
+\label{sec:discussion}
+% When the small-budget gain appears and when it does not; what the
+% calibration result means for use; limitations: one encoder architecture,
+% one fine-tuning seed, ID order not confirmed as time, histories only,
+% Amex subsampling, single-seed replications.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\section*{Broader impact statement}
+% Credit scoring affects access to credit: fairness and disparate impact not
+% studied here; calibration matters for decisions; no data or models released
+% (competition terms).
+
+% Add with the first citation:
+% \bibliography{references}
+% \bibliographystyle{tmlr}
+
+\appendix
+\section{Full result tables}
+% Per-budget tables from results/grid_summary.csv and paired_bootstrap.csv.
+
+\section{Hyperparameters and tuning grids}
+% src/02_run_baselines.py, src/06_pretrain.py, src/11_finetune.py.
+
+\section{Reproducibility and compute}
+% Commits and Kaggle kernels per run, run times, hardware (run.json files).
+
+\end{document}
