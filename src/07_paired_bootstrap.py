@@ -12,6 +12,12 @@ rows. The comparisons are fixed here, before looking at any difference:
   logloss     added after the calibration analysis (not pre-specified): each
               encoder run with log-loss-tuned logistic regression (logreg_ll)
               minus tuned LightGBM on features, and minus logreg_ll on features
+  ft_*        fine-tuned encoder runs (src/11_finetune.py, model "ft"), fixed
+              in docs/finetune-protocol.md before scoring: ft_primary (full
+              pool minus tuned LightGBM on features), ft_frozen (minus AUC-
+              and log-loss-tuned logistic regression on frozen full-pool
+              embeddings), ft_pretrain (minus the untrained start), ft_order
+              (minus the shuffled-sequence start)
 
 Label-permutation runs are not compared. Each bootstrap replicate reweights
 the test rows with Poisson(1) counts (the same weights for both sides) and
@@ -65,6 +71,12 @@ def comparisons(tags, split):
     for m in ("lgbm", "logreg"):
         out.append(("order", (full, m), (shuf, m)))
         out.append(("pretrain", (full, m), (zero, m)))
+    ft, ft0, ftshuf = f"ft_{split}_pall", f"ft_{split}_p0", f"ft_{split}_pall_shuf"
+    out += [("ft_primary", (ft, "ft"), (BASE, "lgbm")),
+            ("ft_frozen", (ft, "ft"), (full, "logreg")),
+            ("ft_frozen", (ft, "ft"), (full, "logreg_ll")),
+            ("ft_pretrain", (ft, "ft"), (ft0, "ft")),
+            ("ft_order", (ft, "ft"), (ftshuf, "ft"))]
     return [c for c in out if c[1][0] in tags and c[2][0] in tags]
 
 
@@ -90,7 +102,7 @@ def main():
     ap.add_argument("--seed", type=int, default=SEED)
     args = ap.parse_args()
 
-    pat = re.compile(r"^(.+)_(random|time)_(lgbm|logreg|logreg_ll)_b(\d+)_d(\d+)\.parquet$")
+    pat = re.compile(r"^(.+)_(random|time)_(lgbm|logreg|logreg_ll|ft)_b(\d+)_d(\d+)\.parquet$")
     files = pd.DataFrame([dict(zip(["tag", "split", "model", "budget", "draw"], m.groups()), path=f)
                           for f in sorted(args.predictions.glob("*.parquet"))
                           if (m := pat.match(f.name))])
@@ -120,8 +132,10 @@ def main():
                            pool.map(score, todo.path, chunksize=4)))
         for family, a, b in comps:
             for budget in sorted(set(todo.budget)):
-                draws = sorted(d for (t, m, bb, d) in res if (t, m, bb) == (*a, budget))
-                if not draws or draws != sorted(d for (t, m, bb, d) in res if (t, m, bb) == (*b, budget)):
+                # draws both sides have (the fine-tuning controls use fewer draws)
+                draws = sorted({d for (t, m, bb, d) in res if (t, m, bb) == (*a, budget)}
+                               & {d for (t, m, bb, d) in res if (t, m, bb) == (*b, budget)})
+                if not draws:
                     continue
                 da = np.stack([res[(*a, budget, d)][0] - res[(*b, budget, d)][0] for d in draws])
                 db = np.stack([res[(*a, budget, d)][1] - res[(*b, budget, d)][1] for d in draws])

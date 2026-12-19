@@ -106,7 +106,7 @@ def main():
     args = ap.parse_args()
     curve_budgets = [int(b) for b in args.curve_budgets.split(",")]
 
-    pat = re.compile(r"^(.+)_(random|time)_(lgbm|logreg|logreg_ll)_b(\d+)_d(\d+)\.parquet$")
+    pat = re.compile(r"^(.+)_(random|time)_(lgbm|logreg|logreg_ll|ft)_b(\d+)_d(\d+)\.parquet$")
     runs = pd.DataFrame([dict(zip(["tag", "split", "model", "budget_defaults", "draw"], m.groups()),
                               path=f)
                          for f in sorted(args.predictions.glob("*.parquet")) if (m := pat.match(f.name))])
@@ -156,7 +156,8 @@ def plot(summary, curves, budgets):
             ("coles_random_pall", "lgbm"): ("encoder, LightGBM", "#1f5fa8", "--"),
             ("coles_random_pall", "logreg"): ("encoder, logistic regression", "#c2571a", "--"),
             ("baselines", "logreg_ll"): ("features, log-loss-tuned logistic", "#3a8a3a", "-"),
-            ("coles_random_pall", "logreg_ll"): ("encoder, log-loss-tuned logistic", "#3a8a3a", "--")}
+            ("coles_random_pall", "logreg_ll"): ("encoder, log-loss-tuned logistic", "#3a8a3a", "--"),
+            ("ft_random_pall", "ft"): ("fine-tuned encoder", "#7b3fa0", "-.")}
     fig, axes = plt.subplots(1, len(budgets) + 1, figsize=(4.2 * (len(budgets) + 1), 4))
     s = summary[(summary.split == "random") & (summary.labels == "true")]
     c = curves[curves.split == "random"]

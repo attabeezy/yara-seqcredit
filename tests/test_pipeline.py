@@ -313,12 +313,63 @@ def main():
         w = run_kernel("bootstrap", k, {"ARGS": repr(["--n-boot", "20", "--workers", "1"]), "VALIDATION": "True"})
         assert len(pd.read_csv(w / "results" / "paired_bootstrap.csv")) == 2
 
-        dry = subprocess.run([sys.executable, "kaggle/push.py", "pretrain", "--name", "x",
+        finetune(root, env, emb_root, preds, res, pb, base)
+        dry =subprocess.run([sys.executable, "kaggle/push.py", "pretrain", "--name", "x",
                               "--set", 'ARGS=["--pool","10"]', "--sources", "a/b", "--dry-run"],
                              cwd=REPO, capture_output=True, text=True, check=True).stdout
         assert "yara-seqcredit-pretrain-x" in dry and "ARGS = ['--pool', '10']" in dry and "a/b" in dry
         replications(root, rng)
     print("all pipeline tests passed")
+
+
+def finetune(root, env, emb_root, preds, res, pb, base):
+    """Fine-tuning (src/11_finetune.py): same labelled draws as the grid, test
+    predictions in the grid layout, and the ft_* bootstrap families."""
+    tiny = ["--split", "random", "--max-epochs", "2", "--patience", "1", "--batch", "32"]
+    run(env, "src/11_finetune.py", "--init", "coles_random_pall", "--budgets", "10,20", "--draws", "2", *tiny)
+    out = run(env, "src/11_finetune.py", "--init", "coles_random_pall", "--budgets", "10,20", "--draws", "2", *tiny)
+    assert "ft budget" not in out                     # resumed, nothing redone
+    run(env, "src/11_finetune.py", "--init", "coles_random_p0", "--budgets", "10,20", "--draws", "2", *tiny)
+    run(env, "src/11_finetune.py", "--init", "coles_random_p200_shuf", "--shuffle", "--tag", "ft_random_pall_shuf",
+        "--budgets", "10", "--draws", "1", *tiny)
+    run(env, "src/11_finetune.py", "--init", "coles_random_pall", "--permute-labels", "--budgets", "20",
+        "--draws", "1", *tiny)
+    r = subprocess.run([sys.executable, "src/11_finetune.py", "--init", "coles_random_p200_shuf", *tiny],
+                       cwd=REPO, env=env, capture_output=True, text=True)
+    assert r.returncode and "--shuffle must match" in r.stderr, r.stderr[-500:]
+    ft = pd.read_csv(res / "ft_random_pall_random.csv")
+    assert len(ft) == 4 and set(ft.model) == {"ft"} and set(ft.features) == {"ft_random_pall"}
+    lg = base[base.model == "lgbm"].set_index(["budget_defaults", "draw"]).n_train
+    assert (ft.set_index(["budget_defaults", "draw"]).n_train == lg).all()
+    perm = pd.read_csv(res / "ft_random_pall_perm_random.csv")
+    assert len(perm) == 1 and set(perm.labels) == {"permuted"} and set(perm.features) == {"ft_random_pall"}
+    t = pd.read_parquet(preds / "ft_random_pall_random_test_rows.parquet")
+    assert t.equals(pd.read_parquet(preds / "baselines_random_test_rows.parquet"))
+    p = pd.read_parquet(preds / "ft_random_pall_random_ft_b20_d1.parquet").p
+    assert len(p) == len(t) and p.between(0, 1).all() and p.dtype == np.float64
+
+    run(env, "src/07_paired_bootstrap.py", "--n-boot", "50", "--workers", "2")
+    pf = pd.read_csv(res / "paired_bootstrap.csv")
+    old = pf[~pf.family.str.startswith("ft_")].reset_index(drop=True)
+    pd.testing.assert_frame_equal(old.drop(columns="p_holm"), pb.drop(columns="p_holm"), check_dtype=False)
+    n = pf.groupby("family").size().to_dict()
+    assert n == {**pb.groupby("family").size().to_dict(),
+                 "ft_primary": 2, "ft_frozen": 4, "ft_pretrain": 2, "ft_order": 1}, n
+    o = pf[pf.family == "ft_order"].iloc[0]
+    assert o.budget_defaults == 10 and o.draws == 1
+    run(env, "src/08_calibration.py", "--workers", "2", "--curve-budgets", "10,20")
+    cal = pd.read_csv(res / "calibration_runs.csv")
+    assert (cal.model == "ft").sum() == 4 + 4 + 1 + 1
+
+    k = root / "k_finetune"
+    (k / "input" / "seq-kernel").mkdir(parents=True)
+    (k / "input" / "seq-kernel" / "sequences").symlink_to(root / "data" / "sequences")
+    (k / "input" / "pre-kernel" / "embeddings").mkdir(parents=True)
+    (k / "input" / "pre-kernel" / "embeddings" / "coles_random_pall").symlink_to(emb_root / "coles_random_pall")
+    w = run_kernel("finetune", k, {"JOBS": repr([["--init", "coles_random_pall", "--budgets", "10",
+                                                   "--draws", "1", *tiny]])})
+    assert len(pd.read_csv(w / "results" / "ft_random_pall_random.csv")) == 1
+    assert (w / "results" / "predictions" / "ft_random_pall_random_ft_b10_d0.parquet").exists()
 
 
 def replications(root, rng):

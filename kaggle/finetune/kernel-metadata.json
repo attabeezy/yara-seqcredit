@@ -1,0 +1,20 @@
+{
+  "id": "attabeezy/yara-seqcredit-finetune",
+  "title": "yara-seqcredit-finetune",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "attabeezy/yara-seqcredit-sequences",
+    "attabeezy/yara-seqcredit-pretrain-random-pall",
+    "attabeezy/yara-seqcredit-pretrain-random-p0",
+    "attabeezy/yara-seqcredit-pretrain-random-pall-shuf"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}
