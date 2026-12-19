@@ -242,6 +242,13 @@ def main():
         run(env, "src/07_paired_bootstrap.py", "--predictions", str(val / "predictions"), "--n-boot", "50", "--workers", "2")
         vp = pd.read_csv(res / "paired_bootstrap.csv")
         assert len(vp) == 2 and set(vp.family) == {"logloss"} and set(vp.b_model) == {"lgbm"}, vp
+        k = root / "k_bootstrap_val"
+        (k / "input" / "grid-kernel" / "results").mkdir(parents=True)
+        (k / "input" / "grid-kernel" / "results" / "predictions").symlink_to(preds)
+        (k / "input" / "val-kernel" / "results" / "validation").mkdir(parents=True)
+        (k / "input" / "val-kernel" / "results" / "validation" / "predictions").symlink_to(val / "predictions")
+        w = run_kernel("bootstrap", k, {"ARGS": repr(["--n-boot", "20", "--workers", "1"]), "VALIDATION": "True"})
+        assert len(pd.read_csv(w / "results" / "paired_bootstrap.csv")) == 2
 
         dry = subprocess.run([sys.executable, "kaggle/push.py", "pretrain", "--name", "x",
                               "--set", 'ARGS=["--pool","10"]', "--sources", "a/b", "--dry-run"],
