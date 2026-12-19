@@ -1,0 +1,4 @@
+dataset,representation,histories,min_len,max_len,identical_slices,top1_among_128,top1_among_4096
+alfa,mean_of_fields,4096,16,128,0.063232421875,0.225830078125,0.076171875
+alfa,coles_random_p0,4096,16,128,0.063232421875,0.495849609375,0.287841796875
+alfa,coles_random_pall,4096,16,128,0.063232421875,0.99462890625,0.96044921875

@@ -1,0 +1,31 @@
+{
+  "A1_rows_aligned": true,
+  "A2_time_in_order": true,
+  "A2_bad_steps": 0,
+  "A2_last_rows_equal": true,
+  "A3_fields_checked": 176,
+  "A3_min_spearman": 0.9997357762572667,
+  "A3_fields_below_0.999": [],
+  "A3_last_row_matches": true,
+  "A4": {
+    "coles_random_p0": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 0,
+      "input_width_ok": true
+    },
+    "coles_random_pall": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 275347,
+      "input_width_ok": true
+    },
+    "coles_random_pall_shuf": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 275347,
+      "input_width_ok": true
+    }
+  },
+  "all_passed": true
+}

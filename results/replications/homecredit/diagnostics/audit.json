@@ -1,0 +1,26 @@
+{
+  "A1_rows_aligned": true,
+  "A2_time_in_order": true,
+  "A2_bad_steps": 0,
+  "A4": {
+    "coles_random_p0": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 0,
+      "input_width_ok": true
+    },
+    "coles_random_pall": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 184506,
+      "input_width_ok": true
+    },
+    "coles_random_pall_shuf": {
+      "aligned": true,
+      "pool_in_train": true,
+      "pool_size": 184506,
+      "input_width_ok": true
+    }
+  },
+  "all_passed": true
+}

@@ -1,0 +1,4 @@
+dataset,representation,histories,min_len,max_len,identical_slices,top1_among_128,top1_among_4096
+amex,mean_of_fields,4096,3,13,0.058837890625,0.972900390625,0.93212890625
+amex,coles_random_p0,4096,3,13,0.058837890625,0.978271484375,0.93115234375
+amex,coles_random_pall,4096,3,13,0.058837890625,1.0,1.0

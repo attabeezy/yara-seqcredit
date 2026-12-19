@@ -1,0 +1,4 @@
+dataset,representation,histories,min_len,max_len,identical_slices,top1_among_128,top1_among_4096
+homecredit,mean_of_fields,4096,8,64,0.033447265625,0.55712890625,0.307861328125
+homecredit,coles_random_p0,4096,8,64,0.033447265625,0.21435546875,0.13916015625
+homecredit,coles_random_pall,4096,8,64,0.033447265625,0.900146484375,0.760986328125

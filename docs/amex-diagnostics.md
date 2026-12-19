@@ -26,3 +26,30 @@ Reading. The explanation says that on Amex slices can be matched on stable custo
 Targets are the features file's last-value columns (Amex: each numeric feature's value on the latest statement; Home Credit: each table's most recent value of each field), each standardised. Draw two disjoint sets of 20,000 training-part customers (seeded 42). On the first, fit ridge regression (alpha 1, on standardised embeddings, fixed now and not tuned) from embeddings to each target, skipping rows where that target is missing; on the second, report R squared. Embeddings: untrained encoder, full-pool encoder, shuffled-sequence encoder. Report the median R squared across targets and the share of targets with R squared above 0.5.
 
 Reading. The explanation says contrastive pretraining discards information about the latest statement that the untrained encoder keeps. It is supported on Amex if the full-pool encoder's median R squared is at least 0.1 below the untrained encoder's. It is not supported if it is equal or higher. The shuffled-sequence encoder shows whether its embedding is tied to the latest statement less than the ordered one's, which bears on the reading of the order comparison.
+
+## Outcome
+
+Run on Kaggle at commit a886284 (kernels diagnostics-alfa, diagnostics-homecredit, diagnostics-amex), as specified above. Outputs: results/diagnostics/match.csv (Alfa) and results/replications/<dataset>/diagnostics/{audit.json, match.csv, probe.csv}. One implementation detail not stated above: for the no-encoder representation, each field's slice mean was standardised across all slices before cosine similarity, so that no field dominates by scale.
+
+Audit: every check passed on both replications. Rows, customers and flags align between sequences, features and every embedding file; time is in order within every history (no violations); on Amex every last statement sits at zero days before the last, and the last sequence row matches the features file's last value for all 176 numeric features checked (lowest Spearman correlation 0.9997); every pool lies inside the training part, and every encoder's input width matches its data. No pipeline error was found, so the Amex outcome stands as run.
+
+D1, top-1 matching among 128 histories (among 4,096 in brackets):
+
+| Dataset | Mean of fields | Untrained encoder | Full-pool encoder |
+|---|---|---|---|
+| Alfa | 0.226 (0.076) | 0.496 (0.288) | 0.995 (0.960) |
+| Home Credit | 0.557 (0.308) | 0.214 (0.139) | 0.900 (0.761) |
+| Amex | 0.973 (0.932) | 0.978 (0.931) | 1.000 (1.000) |
+
+The explanation is supported. On Amex the mean of a slice's fields, with no encoder, already matches 0.973 of slices among 128, against 0.226 on Alfa. The pretraining task on Amex is solved before any training, by values that are stable within a customer. Between 3 and 6 percent of slice pairs are identical on every dataset, so this is not what separates them.
+
+D2, ridge regression from embeddings to last-value targets, R squared on held-out customers (median across targets; share of targets above 0.5):
+
+| Dataset | Targets | Untrained | Full pool | Shuffled |
+|---|---|---|---|---|
+| Home Credit | 33 | 0.613; 0.64 | 0.415; 0.42 | 0.348; 0.45 |
+| Amex | 175 | 0.817; 0.79 | 0.259; 0.30 | 0.216; 0.17 |
+
+The explanation is supported on Amex: the full-pool encoder's median R squared is 0.558 below the untrained encoder's, far beyond the 0.1 set above. Pretraining discards most of what the untrained encoder keeps about the latest statement. The shuffled-sequence encoder keeps slightly less again (0.216), so the latest-statement reading of the order comparison gets only weak support from this check. Home Credit shows the same direction with a smaller gap (0.613 to 0.415), although there the pretrained encoder still gave higher AUC than the untrained one; information about the last record is evidently not all that matters there. (Mean R squared is negative for some Home Credit runs because a few heavy-tailed targets are badly predicted; the median was fixed in advance for that reason.)
+
+Reading. The Amex failure is not a pipeline error. It fits a pretext task that the data make trivial: matching slices of a customer's statements needs no learning, and the training that does happen pushes the encoder towards whatever identifies the customer, at the cost of the latest statement's risk information. These checks are exploratory and one seed; they explain the replication failure, they do not change it.
