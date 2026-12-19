@@ -2,8 +2,8 @@
 % registries (Crossref, DataCite) after passing tools/check_refs.py; entries
 % without a DOI were checked by hand at the source named in their note.
 % docs/references.md records what each is cited for and whether it has been
-% read in full. arXiv entries are cited as preprints until their published
-% versions are checked.
+% read in full. Entries published at a venue cite the venue (confirmed on
+% the proceedings site); page numbers only where the proceedings give them.
 
 @inproceedings{babaev2022coles,
   author = {Babaev, Dmitrii and Ovsov, Nikita and Kireev, Ivan and Ivanova, Maria and Gusev, Gleb and Nazarov, Ivan and Tuzhilin, Alexander},
@@ -25,12 +25,13 @@
   doi = {10.1145/3292500.3330693},
 }
 
-@article{khosla2020supervised,
+@inproceedings{khosla2020supervised,
   author = {Khosla, Prannay and Teterwak, Piotr and Wang, Chen and Sarna, Aaron and Tian, Yonglong and Isola, Phillip and Maschinot, Aaron and Liu, Ce and Krishnan, Dilip},
   title = {{Supervised Contrastive Learning}},
-  journal = {arXiv preprint arXiv:2004.11362},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {33},
   year = {2020},
-  doi = {10.48550/arXiv.2004.11362},
+  note = {arXiv:2004.11362},
 }
 
 @article{oord2018representation,
@@ -51,12 +52,12 @@
   doi = {10.3115/v1/d14-1179},
 }
 
-@article{loshchilov2017decoupled,
+@inproceedings{loshchilov2017decoupled,
   author = {Loshchilov, Ilya and Hutter, Frank},
   title = {{Decoupled Weight Decay Regularization}},
-  journal = {arXiv preprint arXiv:1711.05101},
-  year = {2017},
-  doi = {10.48550/arXiv.1711.05101},
+  booktitle = {International Conference on Learning Representations},
+  year = {2019},
+  note = {arXiv:1711.05101},
 }
 
 @inproceedings{padhi2021tabular,
@@ -69,12 +70,13 @@
   doi = {10.1109/icassp39728.2021.9414142},
 }
 
-@article{grinsztajn2022why,
+@inproceedings{grinsztajn2022why,
   author = {Grinsztajn, Léo and Oyallon, Edouard and Varoquaux, Gaël},
   title = {{Why do tree-based models still outperform deep learning on tabular data?}},
-  journal = {arXiv preprint arXiv:2207.08815},
+  booktitle = {Advances in Neural Information Processing Systems, Datasets and Benchmarks Track},
+  volume = {35},
   year = {2022},
-  doi = {10.48550/arXiv.2207.08815},
+  note = {arXiv:2207.08815},
 }
 
 @article{shwartzziv2022tabular,
@@ -100,20 +102,22 @@
   doi = {10.1016/j.ejor.2015.05.030},
 }
 
-@article{oliver2018realistic,
+@inproceedings{oliver2018realistic,
   author = {Oliver, Avital and Odena, Augustus and Raffel, Colin and Cubuk, Ekin D. and Goodfellow, Ian J.},
   title = {{Realistic Evaluation of Deep Semi-Supervised Learning Algorithms}},
-  journal = {arXiv preprint arXiv:1804.09170},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {31},
   year = {2018},
-  doi = {10.48550/arXiv.1804.09170},
+  note = {arXiv:1804.09170},
 }
 
-@article{bouthillier2021accounting,
+@inproceedings{bouthillier2021accounting,
   author = {Bouthillier, Xavier and Delaunay, Pierre and Bronzi, Mirko and Trofimov, Assya and Nichyporuk, Brennan and Szeto, Justin and Sepah, Naz and Raff, Edward and Madan, Kanika and Voleti, Vikram and Kahou, Samira Ebrahimi and Michalski, Vincent and Serdyuk, Dmitriy and Arbel, Tal and Pal, Chris and Varoquaux, Gaël and Vincent, Pascal},
   title = {{Accounting for Variance in Machine Learning Benchmarks}},
-  journal = {arXiv preprint arXiv:2103.03098},
+  booktitle = {Proceedings of Machine Learning and Systems},
+  volume = {3},
   year = {2021},
-  doi = {10.48550/arXiv.2103.03098},
+  note = {arXiv:2103.03098},
 }
 
 @article{hanley1982meaning,
@@ -199,12 +203,14 @@
   doi = {10.1609/aaai.v29i1.9602},
 }
 
-@article{guo2017calibration,
+@inproceedings{guo2017calibration,
   author = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
   title = {{On Calibration of Modern Neural Networks}},
-  journal = {arXiv preprint arXiv:1706.04599},
+  booktitle = {Proceedings of the 34th International Conference on Machine Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {70},
+  pages = {1321--1330},
   year = {2017},
-  doi = {10.48550/arXiv.1706.04599},
 }
 
 @article{vancalster2019calibration,

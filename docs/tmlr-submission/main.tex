@@ -46,20 +46,38 @@
 
 \section{Introduction}
 \label{sec:intro}
-% The question (CLAUDE.md, "The question"): at what number of labelled
-% defaults, and at what size of unlabeled pool, does a pretrained sequence
-% encoder beat a carefully tuned conventional model, and are its
-% probabilities trustworthy? Why it matters for lenders with few defaults.
-% Contributions: the budget-by-pool design with matched tuning; controls on
-% every neural curve; comparisons and replication criteria fixed before
-% scoring; calibration beside ranking; candid replication outcome.
+% Draft 1. Results sentences wait for the final Kaggle runs (Amex, fine-tuning).
+
+Lenders who build a default model from scratch, for a new product or a new market, often have few observed defaults but many unlabelled customer histories. Self-supervised pretraining promises to turn those histories into representations from which a classifier can learn with few labels. For bank card transactions this has been reported by \citet{babaev2022coles}, whose contrastive method (CoLES) gains more over supervised training as the share of labels falls. Whether such a gain survives a comparison against a conventional model tuned with equal care, how it depends on the number of labelled defaults and on the size of the unlabelled pool, and whether the resulting probabilities can be used for decisions, are separate questions that published comparisons do not settle.
+
+We ask at what number of labelled defaults, and at what size of unlabelled pool, a pretrained sequence encoder beats tuned gradient boosting on hand-built features, and whether its probabilities are calibrated. Label budgets count defaults (50 to 13{,}554), with non-defaults at the natural ratio and many random draws of the labelled set at small budgets. Unlabelled pools are nested subsets of the training histories, from none to all of them. Every model, on features or on embeddings, gets the same tuning protocol by inner cross-validation on the labelled set alone. Each neural learning curve has an untrained-encoder control, a shuffled-sequence control and a label-permutation control. Comparisons use a paired bootstrap over test rows and label draws with Holm correction, and calibration is reported beside ranking. The comparisons, and the criteria for two replications, were fixed in committed protocols before scoring; the one analysis added after seeing results is labelled as such and was confirmed on an untouched validation set.
+
+% Contributions (prose, to finalise with results): the budget-by-pool design
+% with matched tuning and controls; protocols fixed before scoring, including
+% predictions for one replication recorded before its results; calibration
+% as a first-class outcome; and a candid account of where the gain does and
+% does not replicate.
 
 \section{Related work}
 \label{sec:related}
-% Contrastive pretraining for event sequences (CoLES); self-supervised
-% models for transaction data; boosting versus deep models on tabular data;
-% label efficiency and learning curves; calibration of classifiers.
-% Every citation checked with tools/check_refs.py; mark any not read in full.
+
+\paragraph{Self-supervised representations of event sequences.}
+CoLES \citep{babaev2022coles} treats random contiguous slices of one customer's event sequence as positives and slices of other customers' sequences as negatives, trains a recurrent encoder (a GRU for most of its datasets) with a margin-based pairwise contrastive loss, and uses the embeddings as features for gradient boosting or as a starting point for fine-tuning. We keep its slicing scheme and encoder family but use a multi-positive InfoNCE loss \citep{oord2018representation}, in the form that averages over positives outside the logarithm \citep{khosla2020supervised}. Masked-field pretraining has also been applied to transaction sequences \citep{padhi2021tabular}, on synthetic data and without a boosting baseline.
+
+\paragraph{Deep models on transaction histories for credit.}
+E.T.-RNN \citep{babaev2019etrnn} trains a GRU end to end on raw card transactions to score loan applicants and compares it with logistic regression and LightGBM \citep{ke2017lightgbm} on hand-built features. It reports LightGBM ahead at small data volumes and the recurrent model ahead once data are plentiful, from single runs without variance estimates or calibration. Benchmarks of credit scoring classifiers \citep{lessmann2015benchmarking} find heterogeneous ensembles strongest and recommend judging scorecards on several measures, including the Brier score \citep{brier1950verification}, rather than on ranking alone.
+
+\paragraph{Boosted trees and deep models on tabular data.}
+On medium-sized tabular data, tree-based models remain ahead of deep models even after extensive tuning \citep{grinsztajn2022why}, which leaves very small training sets as an open question; tuned XGBoost also beat four deep tabular architectures on most of eleven datasets \citep{shwartzziv2022tabular}. Our hand-built features put the boosting baseline in this regime, and our label budgets reach below it.
+
+\paragraph{Evaluating methods with few labels.}
+Comparisons at small label counts are fragile: baselines that use no unlabelled data are often under-tuned or under-reported, and tuning on a validation set larger than the labelled set itself is unrealistic \citep{oliver2018realistic}. Which examples are sampled into training is a major source of variance between runs \citep{bouthillier2021accounting}, and learning curves can cross, so a method's advantage may hold only over a range of sample sizes, with hyperparameters retuned at each size \citep{viering2023shape}. We follow these points by tuning inside each labelled draw, drawing the labelled set many times, and reporting whole curves. Fixing analyses before seeing results, and reporting any deviation with its reason, separates confirmatory from exploratory findings \citep{nosek2018preregistration}.
+
+\paragraph{Calibration.}
+Modern neural networks can be poorly calibrated \citep{guo2017calibration}. We report the expected calibration error over ten equal-count bins \citep{naeini2015obtaining}, the Brier score, and the calibration intercept and slope, where a slope below one means predictions that are too extreme and above one too modest \citep{vancalster2019calibration}.
+
+\paragraph{What this paper adds.}
+\citet{babaev2022coles} already evaluated contrastive pretraining with few labels on the same competition data we use as our main dataset (Section~\ref{sec:data}), so the existence of a small-label gain on these data is not our claim. Our contribution is to measure it under conditions that let it fail: the conventional baseline is tuned at every budget with the same protocol, the labelled set is redrawn many times, differences are tested pairwise with multiplicity control, the unlabelled pool is varied separately from the label count, the encoder's contribution is separated from that of sequence order by controls, probabilities are checked for calibration, and the main comparisons and two replications were fixed before scoring.
 
 \section{Data}
 \label{sec:data}
@@ -144,9 +162,8 @@
 % studied here; calibration matters for decisions; no data or models released
 % (competition terms).
 
-% Add with the first citation:
-% \bibliography{references}
-% \bibliographystyle{tmlr}
+\bibliography{references}
+\bibliographystyle{tmlr}
 
 \appendix
 \section{Full result tables}
