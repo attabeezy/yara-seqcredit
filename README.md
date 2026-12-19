@@ -1,44 +1,35 @@
-# YARA label-efficiency project
+# When does a pretrained sequence encoder beat tuned boosting for default prediction?
 
-A study of data-efficient learning for default prediction from transaction histories. At what number of labelled defaults, and at what size of unlabelled pool, does a pretrained sequence encoder beat a carefully tuned conventional model, and are its probabilities trustworthy? The main experiment is on Alfa card transactions, with replications on Home Credit and Amex. Plain-language version in docs/plain-summary.md. If you use Claude Code, it reads CLAUDE.md automatically.
+We vary the number of labelled defaults (50 to 13,554) and the size of the unlabelled pool, and compare a contrastively pretrained GRU encoder (CoLES-style) with LightGBM tuned on hand-built features. Both get the same tuning at every budget. Alfa card transactions are the main dataset; Home Credit and Amex are replications. Every comparison and replication criterion was fixed in a committed protocol before scoring.
 
-## Design in brief
+## Results
 
-Label budgets count defaults (50 to 13,554), with non-defaults at the natural ratio and many random draws of the labelled set at small budgets. Unlabelled pools are nested subsets of the training histories, from none to all. A CoLES-style GRU encoder is pretrained contrastively on each pool; its embeddings go through the same tuning grid as tuned LightGBM and logistic regression on hand-built features. Every neural curve has an untrained-encoder, a shuffled-sequence and a label-permutation control. Comparisons use a paired bootstrap over test rows and label draws with Holm correction, and calibration is reported beside AUC. Comparisons and replication criteria were fixed in committed protocols before scoring.
+AUC of the encoder minus tuned LightGBM on features, random split, paired bootstrap with Holm correction. ns: not significant at 0.05.
 
-## Status
+| Dataset | Model on encoder | 50 defaults | 100 | 13,554 |
+|---|---|---|---|---|
+| Alfa | frozen, logistic head | +0.046 | +0.028 | −0.021 |
+| Alfa | frozen, log-loss-tuned head | +0.039 | +0.021 | −0.021 |
+| Alfa | fine-tuned end to end | +0.037 | +0.021 | +0.001 ns |
+| Home Credit | frozen, logistic head | +0.001 ns | +0.019 | −0.012 |
+| Home Credit | frozen, log-loss-tuned head | +0.017 | +0.016 | −0.012 |
+| Amex | frozen, logistic head | −0.122 | −0.094 | −0.051 |
+| Amex | frozen, log-loss-tuned head | −0.126 | −0.090 | −0.051 |
 
-Done: the Alfa grids for both splits, three pretraining seeds, calibration, a confirmatory test of the log-loss-tuned head on the validation set, end-to-end fine-tuning, and both replications. Outcomes are recorded against their protocols:
+On Alfa the encoder wins only with very few labels; boosting wins from about 1,600 defaults. The gain holds across three pretraining seeds and an ID-order split, and needs both pretraining and event order (untrained and shuffled-sequence controls lose at every budget). The AUC-tuned head gives nearly flat probabilities at small budgets; a log-loss-tuned head keeps the gain with calibration slope near 1, confirmed on the held-out validation set. Home Credit replicates the gain only with that head. On Amex, monthly snapshots of engineered features, pretraining lowers AUC relative to an untrained encoder; an audit and diagnostics of that result are under way.
 
-    docs/confirmatory-logloss.md    log-loss-tuned head, confirmed on the validation set
-    docs/finetune-protocol.md       fine-tuning, protocol and outcome
-    docs/replication-protocol.md    Home Credit and Amex, protocol, predictions and outcomes
-    docs/amex-diagnostics.md        audit and exploratory checks of the Amex result (running)
+Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstrap.csv. Full outcomes against each protocol: docs/finetune-protocol.md, docs/replication-protocol.md, docs/confirmatory-logloss.md, docs/amex-diagnostics.md.
 
-In short: on Alfa, embeddings with a logistic head beat tuned LightGBM at 50 and 100 defaults and lose from 1,600 up; fine-tuning gives the same picture. Home Credit replicates the gain only with the log-loss-tuned head; Amex does not replicate it, and there pretraining lowers AUC relative to an untrained encoder. The paper draft is in docs/tmlr-submission/.
+## Repository
 
-## Running
+    src/          numbered pipeline, 00 (column profile) to 12 (diagnostics)
+    kaggle/       one Kaggle kernel per stage; push with python kaggle/push.py <kernel>
+    results/      per-run grids, bootstrap and calibration; replications in results/replications/
+    docs/         protocols and outcomes, references, paper draft (docs/tmlr-submission/)
+    tests/        end-to-end pipeline test on synthetic data
 
-Heavy work runs as Kaggle kernels (kaggle/), which clone this repository; push code to GitHub before pushing a kernel with `python kaggle/push.py <kernel>`. No data is downloaded to the local machine. Locally:
-
-    pip install -r requirements.txt
-    python tests/test_pipeline.py     # end to end on synthetic data, no network, about 30 minutes
-
-Every script is resumable. Set SEQCREDIT_DATASET=homecredit or amex to point the scripts at a replication; unset means Alfa.
-
-## Layout
-
-    CLAUDE.md                 project brief, verified data facts, next steps
-    src/00 to 12              numbered scripts, from column profiling to diagnostics
-    kaggle/                   one folder per Kaggle kernel, plus push.py
-    results/                  per-run grids, bootstrap, calibration (Alfa); results/replications/ for the others
-    docs/                     protocols, outcomes, references (references.md), release notes, paper draft
-    tests/test_pipeline.py    end-to-end test on synthetic data
-    tools/check_refs.py       checks DOIs against Crossref
-    .claude/skills/           the study's rigour rules for Claude Code
-
-Per-row predictions and all data stay out of git.
+Heavy work runs on Kaggle; kernels clone this repository, so push code first. `python tests/test_pipeline.py` runs everything locally on synthetic data (no network, about 30 minutes). Set SEQCREDIT_DATASET=homecredit or amex for a replication.
 
 ## Data
 
-Alfa: mllab/alfa_ct on Hugging Face, licence tag cc-by-4.0, the AlfaBattle 2.0 credit scoring data also used by CoLES (Babaev et al., 2022). Home Credit Default Risk and American Express Default Prediction are Kaggle competitions whose rules allow academic, non-commercial use but no redistribution, so no data, derived features or predictions from them are in this repository. See CLAUDE.md and docs/release-considerations.md for open licence questions.
+Alfa: mllab/alfa_ct on Hugging Face (cc-by-4.0), the AlfaBattle 2.0 data also used by CoLES (Babaev et al., 2022). Home Credit and Amex are Kaggle competitions that forbid redistribution: no data, features or predictions from them are in this repository.
