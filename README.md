@@ -22,11 +22,33 @@ Sources: results/paired_bootstrap.csv and results/replications/*/paired_bootstra
 
 ## Repository
 
-    src/          numbered pipeline, 00 (column profile) to 12 (diagnostics)
-    kaggle/       one Kaggle kernel per stage; push with python kaggle/push.py <kernel>
-    results/      per-run grids, bootstrap and calibration; replications in results/replications/
-    docs/         protocols and outcomes, references, paper draft (docs/tmlr-submission/)
-    tests/        end-to-end pipeline test on synthetic data
+```
+src/
+  00_profile_columns.py      check the Alfa column order
+  01_build_features.py       hand-built features per history
+  02_run_baselines.py        tuned LightGBM and logistic regression grid, on features or embeddings
+  03_summarize_baselines.py  aggregate every grid into grid_summary.csv
+  04_learning_curves.py      baseline learning curves
+  05_build_sequences.py      Alfa event sequences for the encoder
+  06_pretrain.py             contrastive pretraining on a nested pool, then embed every history
+  07_paired_bootstrap.py     paired comparisons, Holm within each family
+  08_calibration.py          calibration slope, ECE, Brier, reliability
+  09_profile_replications.py profile Home Credit and Amex
+  10_build_replication.py    replication features and sequences in the Alfa layout
+  11_finetune.py             end-to-end fine-tuning
+  12_diagnostics.py          audit and diagnostics of the replications
+  coles.py, splits.py, ...   shared modules
+kaggle/                      one kernel per stage; push with python kaggle/push.py <kernel>
+results/                     Alfa grids, bootstrap, calibration
+  replications/              the same for Home Credit and Amex
+docs/
+  *-protocol.md, confirmatory-logloss.md, amex-diagnostics.md
+                             protocols fixed before scoring, outcomes appended
+  references.md              reference list with reading status
+  tmlr-submission/           paper draft
+tests/test_pipeline.py       end-to-end run on synthetic data
+tools/check_refs.py          DOI check against Crossref
+```
 
 Heavy work runs on Kaggle; kernels clone this repository, so push code first. `python tests/test_pipeline.py` runs everything locally on synthetic data (no network, about 30 minutes). Set SEQCREDIT_DATASET=homecredit or amex for a replication.
 
