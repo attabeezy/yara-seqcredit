@@ -1,4 +1,4 @@
-# When does a pretrained sequence encoder beat tuned boosting for default prediction?
+# Contrastive Pretraining for Label-Efficient Default Prediction from Transaction Histories
 
 We vary the number of labelled defaults (50 to 13,554) and the size of the unlabelled pool, and compare a contrastively pretrained GRU encoder (CoLES-style) with LightGBM tuned on hand-built features. Both get the same tuning at every budget. Alfa card transactions are the main dataset; Home Credit and Amex are replications. Every comparison and replication criterion was fixed in a committed protocol before scoring.
 
