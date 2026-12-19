@@ -12,16 +12,9 @@
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{float}
 
-% Writing notes for this draft (delete before submission):
-%  - Quote only numbers a script produced, and name the result file in a
-%    comment beside each one.
-%  - Mark any citation not read in full until it has been; check every DOI
-%    with tools/check_refs.py before it enters references.bib.
-%  - The submission must be anonymous: no names, no github.com/attabeezy
-%    links; code goes to an anonymised mirror.
-
-\title{Working title: When Does a Pretrained Sequence Encoder Beat Tuned Boosting for Default Prediction? Label Budgets, Pool Sizes and Calibration}
+\title{When Does a Pretrained Sequence Encoder Beat Tuned Boosting for Default Prediction? Label Budgets, Pool Sizes and Calibration}
 
 % Authors must not appear in the submitted version. They are hidden as long
 % as the tmlr package is used without the [accepted] or [preprint] options.
@@ -39,24 +32,20 @@
 \maketitle
 
 \begin{abstract}
-% One paragraph, written last: the question, the design (budgets, pools,
-% controls, pre-specified comparisons), the Alfa result, the replication
-% outcome and the calibration finding, stated as plainly as the results are.
+% Numbers: results/paired_bootstrap.csv, results/calibration_summary.csv,
+% results/replications/*/, docs/*-protocol.md, docs/amex-diagnostics.md.
+Self-supervised pretraining on unlabelled transaction histories is often proposed for default prediction when few defaults are labelled. We ask at what number of labelled defaults, and at what size of unlabelled pool, a contrastively pretrained sequence encoder beats gradient boosting tuned with equal care on hand-built features, and whether its probabilities are calibrated. On 963{,}811 card transaction histories we vary the label budget from 50 to 13{,}554 defaults, with up to 20 random draws per budget, and the pretraining pool from none to 578{,}286 histories; every model gets the same inner cross-validated tuning, every neural curve has untrained-encoder, shuffled-sequence and label-permutation controls, and paired differences are tested by a hierarchical bootstrap with Holm correction under comparisons fixed before scoring. A logistic head on frozen embeddings beats tuned LightGBM by 0.046 AUC at 50 defaults and 0.028 at 100, needs a pool of about 100{,}000 histories, and loses from 1{,}600 defaults up; three pretraining seeds, a split by application ID and end-to-end fine-tuning give the same picture. Tuned by AUC, that head gives nearly flat probabilities; tuned by log loss, a variant added after seeing results and confirmed on held-out data, it keeps the gain with calibration slope near 1. Under replication criteria fixed in advance the gain did not carry over: on Home Credit only the log-loss-tuned head gained, and on Amex pretraining lowered AUC below that of an untrained encoder. An audit found no pipeline error, and exploratory diagnostics show that on Amex the pretraining task is solved without learning and pretraining discards information about the latest statement. Label efficiency from contrastive pretraining is real but narrow, and depends on whether the data make the pretext task hard.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
-% Draft 1. Results sentences wait for the final Kaggle runs (Amex, fine-tuning).
-
 Lenders who build a default model from scratch, for a new product or a new market, often have few observed defaults but many unlabelled customer histories. Self-supervised pretraining promises to turn those histories into representations from which a classifier can learn with few labels. For bank card transactions this has been reported by \citet{babaev2022coles}, whose contrastive method (CoLES) gains more over supervised training as the share of labels falls. Whether such a gain survives a comparison against a conventional model tuned with equal care, how it depends on the number of labelled defaults and on the size of the unlabelled pool, and whether the resulting probabilities can be used for decisions, are separate questions that published comparisons do not settle.
 
 We ask at what number of labelled defaults, and at what size of unlabelled pool, a pretrained sequence encoder beats tuned gradient boosting on hand-built features, and whether its probabilities are calibrated. Label budgets count defaults (50 to 13{,}554), with non-defaults at the natural ratio and many random draws of the labelled set at small budgets. Unlabelled pools are nested subsets of the training histories, from none to all of them. Every model, on features or on embeddings, gets the same tuning protocol by inner cross-validation on the labelled set alone. Each neural learning curve has an untrained-encoder control, a shuffled-sequence control and a label-permutation control. Comparisons use a paired bootstrap over test rows and label draws with Holm correction, and calibration is reported beside ranking. The comparisons, and the criteria for two replications, were fixed in committed protocols before scoring; the one analysis added after seeing results is labelled as such and was confirmed on an untouched validation set.
 
-% Contributions (prose, to finalise with results): the budget-by-pool design
-% with matched tuning and controls; protocols fixed before scoring, including
-% predictions for one replication recorded before its results; calibration
-% as a first-class outcome; and a candid account of where the gain does and
-% does not replicate.
+The answer on our main dataset, Alfa's 963{,}811 card transaction histories, is narrow. A logistic head on frozen pretrained embeddings beats tuned LightGBM only at 50 and 100 labelled defaults, needs a pretraining pool of about 100{,}000 histories, and loses from 1{,}600 defaults up; fine-tuning the encoder end to end does not change this. Its probabilities depend on how the head is tuned: AUC tuning, our pre-specified choice, gives nearly flat probabilities, while log-loss tuning gives the same ranking gain with good calibration, a result we confirmed on held-out data because it was found after seeing the test set. Two replications, on Home Credit and Amex histories, did not meet the criteria we fixed in advance, and on Amex pretraining made the embeddings worse than those of an untrained encoder. An audit and exploratory diagnostics trace this to the data: on Amex the pretraining task is solved without learning, and pretraining pushes the encoder away from the latest statement, where the risk signal lies.
+
+Our contributions are an evaluation design for label-efficiency claims, with matched tuning at every budget, many label draws, separate variation of label and pool size, controls on every neural curve, paired tests with multiplicity control and calibration beside ranking; protocols for every main analysis committed before scoring, including predictions recorded before one replication was run; and a candid account of where the gain of contrastive pretraining holds, where it does not, and why.
 
 \section{Related work}
 \label{sec:related}
@@ -81,98 +70,228 @@ Modern neural networks can be poorly calibrated \citep{guo2017calibration}. We r
 
 \section{Data}
 \label{sec:data}
-% Alfa (main): CLAUDE.md "Verified facts"; data/alfa_open_summary.csv.gz.
-% Home Credit and Amex (replications): results/replications/profile.json;
-% build in docs/replication-protocol.md. Histories only, no application form.
-% Amex non-defaults subsampled at 5 percent (competition data page).
-% Licences and terms: docs/release-considerations.md.
+% Alfa: CLAUDE.md "Verified facts" (computed from the downloaded files).
+% Home Credit and Amex: results/replications/profile.json; build fixed in
+% docs/replication-protocol.md. Labelled-set and test sizes: n_train, n_test
+% in results/baselines_random.csv and results/replications/*/baselines_random.csv.
+
+\paragraph{Alfa (main experiment).} The open release of the AlfaBattle 2.0 credit scoring data, the dataset used for CoLES's scoring experiments \citep{babaev2022coles,alfact,alfabattle2}, holds 963{,}811 labelled loan applications, each with the applicant's card transaction history before the application: 270{,}450{,}065 transactions in all, a median of 177 per history. 26{,}577 applicants defaulted (2.76 percent). Every transaction has 20 fields, of which we use 15 categorical fields (such as merchant category, currency and operation type) and three numeric ones (normalised amount, days before the application and hours since the previous transaction). The default rate rises with application ID, from 2.4 to 3.4 percent across ID tenths, which we use as a check for drift (Section~\ref{sec:methods-splits}).
+
+\paragraph{Home Credit and Amex (replications).} Home Credit Default Risk \citep{homecredit2018} has 307{,}511 labelled applications with 24{,}825 defaults (8.07 percent). We use only the applicant's histories in three of its tables (instalment payments, point-of-sale and card balances, merged in time order with a field naming the source), not the application form, so that the input is comparable to Alfa's. American Express Default Prediction \citep{amex2022} has 458{,}913 customers with 118{,}828 defaults; each history is up to 13 monthly statements of 188 anonymised features, and 84 percent of customers have all 13. The competition subsampled non-defaults at 5 percent, so its 25.9 percent default rate is not a population rate; our budgets and calibration measures are relative to the rate in the data. The competition terms forbid redistribution, so no data, features or predictions from either dataset are released.
 
 \section{Methods}
 \label{sec:methods}
 
 \subsection{Splits and label budgets}
-% src/splits.py; budgets and draws (src/02_run_baselines.py); random split
-% stratified by flag and product, and the ID-order split (say "ID order").
+\label{sec:methods-splits}
+Each dataset is split once at random, stratified by the default flag (and by product on Alfa), into 60 percent training, 20 percent validation and 20 percent test histories (seed 42). On Alfa a second split by application ID order, low IDs for training and high IDs for testing, checks robustness to drift; we call it ID order because we have not confirmed that IDs follow calendar time. The test parts hold 192{,}763 (Alfa), 61{,}503 (Home Credit) and 91{,}783 (Amex) histories. The validation part was set aside and used once, for the confirmatory test in Section~\ref{sec:methods-fixed}.
+
+A label budget counts labelled defaults: 50, 100, 200, 400, 800, 1{,}600, 3{,}200, 6{,}400 and 13{,}554. For each budget we draw that many defaults at random from the training part, together with non-defaults at the training part's natural ratio, so that 50 defaults means 1{,}813 labelled histories on Alfa, 619 on Home Credit and 193 on Amex. Because the drawn subset is the main source of variance at small budgets, each budget is drawn several times: 20 draws at 50 to 400 defaults, then 10, 5, 3, 3 and 1. Every model sees the same draws.
 
 \subsection{Conventional baselines}
-% Hand-built features (src/01_build_features.py, src/10_build_replication.py);
-% LightGBM random search and logistic regression, inner cross-validation on
-% the labelled subset only (src/02_run_baselines.py).
+The hand-built features for Alfa summarise each history in 119 values plus the product code: transaction counts and amount statistics, shares of the most frequent categories, diversity and entropy of merchant categories, time gaps, and counts and amounts in recency windows of 1 to 30, 31 to 90, 91 to 180 and 181 to 360 days with ratios between them. For Home Credit and Amex the features, fixed before any scoring, are each field's count, mean, standard deviation, minimum, maximum and most recent value per source table (Home Credit, plus days late and payment ratio for instalments and contract-status shares), and each Amex feature's last value, mean, standard deviation, minimum and maximum with the last value and number of distinct values of each categorical feature (908 features).
+
+LightGBM \citep{ke2017lightgbm} is tuned by random search on each labelled subset alone: 12 configurations (6 from 3{,}200 defaults up), each scored by 3-fold stratified cross-validated AUC with early stopping, then refitted on the whole subset with 10 percent more rounds than the best. Logistic regression \citep{pedregosa2011scikit} on median-imputed, signed-log and standardised inputs chooses its inverse regularisation strength from six values by 3-fold cross-validated AUC (model \emph{logistic}, the pre-specified head) or log loss (\emph{log-loss-tuned}, Section~\ref{sec:methods-fixed}). Search spaces are in Appendix~\ref{app:hyper}. The protocol is identical at every budget, for features and for embeddings, and no test or validation row is used to choose anything.
 
 \subsection{Pretrained sequence encoder}
-% Encoder and contrastive loss (src/coles.py); nested pools from the training
-% part only, fixed step count (src/06_pretrain.py); frozen embeddings through
-% the same grid as the features.
+The encoder embeds each categorical field in $\min(16, \text{vocabulary})$ dimensions, concatenates the numeric fields, applies layer normalisation and runs a single-layer GRU \citep{cho2014learning} with 256 hidden units; the last hidden state is the history's embedding. Following CoLES \citep{babaev2022coles}, a training example is a set of four random contiguous slices of one history (16 to 128 transactions on Alfa, 8 to 64 events on Home Credit and 3 to 13 statements on Amex), and slices of other histories in the batch are negatives. Unlike CoLES, which uses a margin-based pairwise loss, we use the multi-positive InfoNCE loss \citep{oord2018representation} in the form that averages over positives outside the logarithm \citep[$\mathcal{L}^{\text{sup}}_{\text{out}}$]{khosla2020supervised}, on L2-normalised slice embeddings with temperature 0.1. Training runs for 20{,}000 steps of 128 histories with AdamW \citep{loshchilov2017decoupled} and a one-cycle learning rate peaking at $10^{-3}$, whatever the pool size, so that pool size is the only thing that varies.
+
+Pools are nested subsets of the training part, the first $N$ histories of one fixed permutation, with $N$ of 0 (the untrained encoder), 1{,}000, 10{,}000, 100{,}000 and all training histories (578{,}286 on Alfa). Validation and test histories never enter a pool. After pretraining, every history is embedded from its most recent 512 events, and the frozen embeddings go through the same LightGBM and logistic regression grid as the hand-built features.
 
 \subsection{Fine-tuning}
-% docs/finetune-protocol.md; src/11_finetune.py.
+On Alfa we also train the encoder end to end on each labelled subset, with a linear layer on the embedding, under a protocol fixed before scoring. The layer starts at zero weights and a bias at the subset's default rate; the loss is unweighted binary cross-entropy; AdamW uses learning rates $10^{-4}$ for the encoder and $10^{-3}$ for the layer, weight decay 0.01 and gradient clipping at 1. The number of epochs (at most 20, patience 3) is chosen on a stratified 20 percent of the labelled subset, and the model is then retrained on the whole subset for that many epochs. Runs start from the full-pool encoder, from the untrained encoder (the same network trained on the labels alone) and, as a control, from the shuffled-sequence encoder on shuffled histories.
 
 \subsection{Controls}
-% Shuffled-sequence and label-permutation controls; untrained encoder (pool 0).
+Each neural learning curve has three controls. The untrained encoder (pool 0) measures what the architecture gives without pretraining. The shuffled-sequence control permutes the events within every history once, before pretraining and embedding, keeping every field value including the time fields, so it removes order and nothing else. The label-permutation control permutes the labels of each labelled subset (at 400 and 6{,}400 defaults, three draws) and should give AUC near 0.5.
 
 \subsection{Inference and calibration}
-% Paired hierarchical bootstrap over test rows and label draws, Holm within
-% family (src/07_paired_bootstrap.py); calibration slope, ECE, Brier and mean
-% predicted over observed rate (src/08_calibration.py, src/metrics.py).
+Two models are compared on the same test rows and label draws. Each of 1{,}000 bootstrap replicates reweights the test rows with Poisson(1) counts \citep{hanley2006creating,efron1979bootstrap}, the same for both models, resamples the label draws with replacement and averages the per-draw differences in AUC and Brier score. We report the observed difference, a 95 percent percentile interval and a two-sided p-value from the difference over its bootstrap standard error, Holm-adjusted \citep{holm1979simple} within each pre-specified family of comparisons. The intervals cover test-row and label-draw variation; they are conditional on one pretraining and tuning seed, which is why we repeat pretraining with two further seeds. With about 5{,}300 test defaults on Alfa, the AUC standard error of a single model is about 0.004 \citep{hanley1982meaning}.
+
+Calibration is measured on the test rows of every run, without recalibration: the calibration intercept and slope from a logistic regression of the outcome on the logit of the prediction \citep{cox1958two,vancalster2019calibration}, a slope below 1 meaning predictions too extreme and above 1 too timid; the expected calibration error over ten equal-count bins \citep{naeini2015obtaining}; the Brier score \citep{brier1950verification}; and the mean prediction over the observed default rate. We summarise the slope by its median over draws, since a few draws with nearly constant predictions can dominate the mean.
 
 \subsection{What was fixed before scoring}
-% Timeline with commits: comparisons named before running; logreg_ll added
-% after the calibration analysis and confirmed on validation
-% (docs/confirmatory-logloss.md); replication protocol and Amex predictions
-% (docs/replication-protocol.md); fine-tuning protocol.
+\label{sec:methods-fixed}
+The comparisons and their families were named in the analysis code before any difference was looked at: each encoder run against tuned LightGBM on features (primary), against the same model on features, the full pool against the untrained encoder (pretraining) and against the shuffled control (order). One analysis was added after results were seen. AUC-tuned logistic regression on embeddings gave nearly constant probabilities at small budgets (Section~\ref{sec:alfa-cal}), so we added the log-loss-tuned head and a family comparing it with LightGBM. Because that choice used the test set, we confirmed it on the untouched validation set under a protocol committed beforehand, with three criteria: a significant AUC gain over LightGBM at 50 and 100 defaults for all four encoders, a Brier score below LightGBM's in the same cells, and a median calibration slope between 0.8 and 1.25 at 50, 100 and 200 defaults. Fine-tuning and the two replications each had a protocol committed before their first run, and for Amex we also recorded predictions of the outcome before any Amex result had been read (Section~\ref{sec:replications}). All protocols, with outcomes appended, are in the supplementary material.
 
 \section{Results on Alfa}
 \label{sec:alfa}
+% Numbers: results/grid_summary.csv (means), results/paired_bootstrap.csv
+% (differences, intervals, Holm p), results/calibration_summary.csv.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/alfa_curves.pdf}
+\caption{Alfa, random split: mean test AUC over label draws against the number of labelled defaults (log scale). Shaded bands are one standard deviation over draws for LightGBM on features and the AUC-tuned logistic head on full-pool embeddings. Grey lines are controls. From results/grid\_summary.csv.}
+\label{fig:curves}
+\end{figure}
 
 \subsection{Frozen encoder against tuned boosting}
-% results/paired_bootstrap.csv (family primary), results/learning_curves.png,
-% results/grid_summary.csv.
+Figure~\ref{fig:curves} shows the learning curves. Logistic regression on full-pool embeddings beats tuned LightGBM on hand-built features at the two smallest budgets, by 0.046 AUC at 50 defaults (95 percent interval 0.034 to 0.058, Holm $p < 10^{-10}$) and 0.028 at 100 (0.020 to 0.037). The curves cross between 200 and 400 defaults: the difference is 0.010 at 200 (Holm $p = 0.06$) and $-0.003$ at 400. From 1{,}600 defaults up LightGBM is significantly better, by 0.014 at 1{,}600 and 0.021 at 13{,}554 (Figure~\ref{fig:differences}). LightGBM on the same embeddings is never better than LightGBM on features and is significantly worse at every budget from 1{,}600 up, so the small-budget gain needs a heavily regularised linear head; a flexible model on the embeddings throws it away.
+% primary family, coles_random_pall logreg and lgbm, split random.
 
-\subsection{Pool size, sequence order and the controls}
-% Families pretrain and order; permutation controls (results/*_perm_random.csv).
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/alfa_differences.pdf}
+\caption{Alfa: AUC difference between a logistic head on full-pool embeddings and tuned LightGBM on features, with 95 percent bootstrap intervals, for three pretraining seeds on the random split and one on the ID-order split. Filled markers: Holm-adjusted $p < 0.05$. Left: the pre-specified AUC-tuned head; right: the log-loss-tuned head (added after results, confirmed on validation). Budgets are slightly offset for legibility. From results/paired\_bootstrap.csv.}
+\label{fig:differences}
+\end{figure}
+
+\subsection{Pool size, pretraining and sequence order}
+The gain needs a large pool (Figure~\ref{fig:pool}). Pools of 0 and 1{,}000 histories give embeddings that lose to LightGBM by more than 0.10 AUC at every budget. With 10{,}000 histories the loss at 50 defaults is no longer significant ($-0.010$), but it is at every larger budget. With 100{,}000 histories the embeddings already match the full pool: $+0.046$ at 50 defaults and $+0.029$ at 100. Against the untrained encoder, full-pool pretraining adds between 0.098 and 0.151 AUC at every budget for both heads, and against the shuffled-sequence control the full pool adds between 0.063 and 0.105 with the logistic head and between 0.025 and 0.062 with LightGBM, all with Holm $p < 0.001$. The label-permutation runs give AUC between 0.46 and 0.60 over 3 draws per cell, near chance.
+% primary family for coles_random_p0..p100000; families pretrain and order;
+% results/*_perm_random.csv.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/alfa_pool.pdf}
+\caption{Alfa: AUC difference between the logistic head on embeddings and tuned LightGBM on features, against the size of the unlabelled pretraining pool, at three budgets. Pools are nested; 0 is the untrained encoder. Filled markers: Holm-adjusted $p < 0.05$. From results/paired\_bootstrap.csv.}
+\label{fig:pool}
+\end{figure}
 
 \subsection{Robustness: pretraining seeds and the ID-order split}
-% coles_random_pall_s43/_s44 and the time split in results/paired_bootstrap.csv.
+Repeating full-pool pretraining with seeds 43 and 44, on the same split and label draws, gives the same pattern (Figure~\ref{fig:differences}): gains of 0.046 and 0.049 at 50 defaults, 0.035 and 0.034 at 100 and, for these two seeds, 0.015 and 0.012 at 200, all significant, and significant losses from 1{,}600 defaults up. On the ID-order split, where the test applicants have higher IDs and a higher default rate than the training applicants, the gain is slightly larger (0.050 at 50 defaults, 0.035 at 100, 0.016 at 200) and the crossover comes later: LightGBM is significantly better only from 3{,}200 defaults up.
+% primary family, coles_random_pall_s43/_s44 (random) and coles_time_pall (time).
 
 \subsection{Calibration and the log-loss-tuned head}
-% results/calibration_summary.csv, results/calibration.png; logreg_ll labelled
-% as not pre-specified; confirmation in results/validation/.
+\label{sec:alfa-cal}
+The AUC-tuned logistic head ranks well at small budgets but its probabilities are nearly flat: the median calibration slope is 17.9 at 50 defaults, 11.3 at 100 and 6.4 at 200, falling to about 1 from 400 up (Figure~\ref{fig:calibration}). AUC is indifferent to the strength of regularisation once the ranking is right, so cross-validated AUC picks very strong regularisation, which shrinks every prediction towards the base rate. Tuning the same head by log loss keeps most of the ranking gain (0.039 AUC over LightGBM at 50 defaults, 0.021 at 100) with median slopes between 0.93 and 1.00 at every budget, an expected calibration error of 0.0016 at 50 defaults against 0.0095 for LightGBM, and a lower Brier score than LightGBM at 50 and 100 defaults for all three seeds and the ID-order split (by about 0.00035, every interval below zero). Tuned LightGBM at small budgets is itself miscalibrated: its slope is 0.81 at 50 defaults and its mean prediction is 0.74 of the observed default rate.
+% results/calibration_summary.csv (cal_slope_median, ece, mean_pred_over_rate);
+% logloss family in results/paired_bootstrap.csv (delta_brier).
+
+Because this head was chosen after seeing test results, we tested it on the validation set under the protocol described in Section~\ref{sec:methods-fixed}. All criteria passed: the gain over LightGBM was 0.037 to 0.043 at 50 defaults and 0.022 to 0.027 at 100 for the four encoders (every Holm $p < 10^{-4}$), every Brier difference was negative with its interval below zero, and median slopes were between 0.91 and 0.98.
+% docs/confirmatory-logloss.md; results/validation/.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/alfa_calibration.pdf}
+\caption{Alfa, random split. Left: median calibration slope over label draws (log scale; 1 is ideal, above 1 means predictions too timid). Right: observed default rate against mean predicted risk in ten equal-count bins at 50 defaults, averaged over draws. From results/calibration\_summary.csv and results/reliability.csv.}
+\label{fig:calibration}
+\end{figure}
 
 \subsection{Fine-tuning}
-% ft_* families in results/paired_bootstrap.csv (pending Kaggle runs).
+Training the encoder end to end does not change the picture (Table~\ref{tab:finetune}). Fine-tuned from the full pool, it beats tuned LightGBM at 50 and 100 defaults (by 0.037 and 0.021), is level at 200 and 400, loses from 800 to 6{,}400 defaults and is level again at 13{,}554. It is no better than the frozen embeddings with a logistic head up to 3{,}200 defaults and better only at 6{,}400 and 13{,}554, by 0.011 and 0.021. Pretraining matters even more here: the same network trained from scratch on the labels loses to it by 0.137 AUC at 50 defaults and still by 0.012 with all labels. Fine-tuning on shuffled histories loses by 0.084, 0.055 and 0.022 at 50, 400 and 6{,}400 defaults. The fine-tuned model's probabilities are somewhat too extreme at small budgets (median slope 0.70 at 50 defaults) and its expected calibration error, 0.003 to 0.007, is above the log-loss-tuned head's at every budget. The label-permutation runs give AUC between 0.47 and 0.58.
+% ft_* families in results/paired_bootstrap.csv; results/calibration_summary.csv;
+% results/ft_random_pall_perm_random.csv. Outcome in docs/finetune-protocol.md.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Alfa fine-tuning: AUC difference of the fine-tuned full-pool encoder from each comparator, with Holm-adjusted p in brackets. From the ft\_* families in results/paired\_bootstrap.csv.}
+\label{tab:finetune}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
+\toprule
+Fine-tuned minus & 50 & 100 & 400 & 1{,}600 & 13{,}554 \\
+\midrule
+LightGBM on features & $+0.037$ ($<$0.001) & $+0.021$ ($<$0.001) & $-0.003$ (0.72) & $-0.016$ ($<$0.001) & $+0.001$ (0.83) \\
+frozen, logistic head & $-0.009$ (0.87) & $-0.007$ (0.33) & $+0.000$ (1.0) & $-0.002$ (1.0) & $+0.021$ ($<$0.001) \\
+frozen, log-loss head & $-0.002$ (1.0) & $-0.000$ (1.0) & $-0.001$ (1.0) & $-0.002$ (1.0) & $+0.021$ ($<$0.001) \\
+fine-tuned from untrained & $+0.137$ ($<$0.001) & $+0.138$ ($<$0.001) & $+0.110$ ($<$0.001) & $+0.030$ ($<$0.001) & $+0.012$ ($<$0.001) \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \section{Replications on Home Credit and Amex}
 \label{sec:replications}
-% Criteria R1 to R5 and outcomes per dataset (docs/replication-protocol.md,
-% results/replications/<dataset>/); the Amex predictions recorded before its
-% results, and how they fared; post hoc interpretation, labelled as such.
+% docs/replication-protocol.md (criteria, Amex predictions, outcomes);
+% results/replications/<dataset>/paired_bootstrap.csv and calibration_summary.csv.
+
+Before any replication was run we fixed five criteria, each to hold in every named cell. R1: the AUC-tuned logistic head on full-pool embeddings beats LightGBM at 50 and 100 defaults. R2: the same for the log-loss-tuned head. R3: LightGBM wins at 6{,}400 and 13{,}554 defaults. R4: the full pool beats both the untrained encoder and the shuffled control at 50, 400 and 6{,}400 defaults. R5: the log-loss-tuned head's median calibration slope lies between 0.8 and 1.25 at 50, 100 and 200 defaults. We also fixed that if R1 failed, the paper would say the small-budget gain did not carry over, whatever R2 to R5 showed. Table~\ref{tab:replication} gives the outcomes and Figure~\ref{fig:replications} the curves.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/replications.pdf}
+\caption{AUC difference between logistic heads on full-pool embeddings and tuned LightGBM on features on the three datasets, with 95 percent bootstrap intervals. Filled markers: Holm-adjusted $p < 0.05$. Vertical scales differ. From results/paired\_bootstrap.csv and results/replications/*/paired\_bootstrap.csv.}
+\label{fig:replications}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Replication criteria and outcomes. Differences are AUC (encoder minus comparator) at the named budgets; slopes are medians over draws. The Amex predictions were recorded before any Amex result was read. From docs/replication-protocol.md and results/replications/*/.}
+\label{tab:replication}
+\begin{tabular}{p{2.6cm}p{3.6cm}p{3.6cm}p{3.3cm}}
+\toprule
+Criterion & Home Credit & Amex & Amex prediction \\
+\midrule
+R1, logistic beats LightGBM at 50, 100 & not replicated: $+0.001$ (n.s.), $+0.019$ & not replicated: $-0.122$, $-0.094$ & not replicated \\
+R2, log-loss head beats LightGBM at 50, 100 & replicated: $+0.017$, $+0.016$ & not replicated: $-0.126$, $-0.090$ & uncertain \\
+R3, LightGBM wins at 6{,}400, 13{,}554 & replicated: $-0.011$, $-0.012$ & replicated: $-0.051$, $-0.051$ & replicated \\
+R4, full pool beats untrained and shuffled & not replicated: untrained $+0.026$ to $+0.028$; shuffled $-0.005$ to $+0.003$, n.s. & not replicated: untrained $-0.047$ to $-0.129$; shuffled $+0.126$ to $+0.212$ & not replicated, on order \\
+R5, log-loss slope in $[0.8, 1.25]$ & not replicated: 0.66, 0.60, 0.74 & not replicated: 2.16, 2.07, 1.71 & not replicated, slopes below 0.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Home Credit.} The crossover replicates, and so does the small-budget gain of the log-loss-tuned head (0.017 at 50 defaults, Holm $p = 0.0006$; 0.016 at 100), but the pre-specified AUC-tuned head gains only at 100 defaults, so R1 fails and, as fixed in advance, we report that the gain did not carry over. Pretraining helps (0.026 to 0.028 over the untrained encoder) but order does not: the shuffled control is level with the full pool. The log-loss head's probabilities are too extreme at small budgets (slopes 0.60 to 0.74). Every method is weak on these histories, with AUC between 0.566 and 0.595 at 100 defaults against 0.669 to 0.702 on Alfa, so all differences are small in absolute terms. The label-permutation runs give AUC between 0.48 and 0.51.
+
+\paragraph{Amex.} Only the crossover replicates. The embeddings lose to LightGBM at every budget, by 0.12 AUC at 50 defaults with either head, and, most strikingly, the full-pool encoder loses to the untrained one by 0.129 at 50 defaults and 0.047 at 6{,}400. The untrained encoder's embeddings with a logistic head reach a mean AUC of 0.935 at 50 defaults, above LightGBM on features (0.929), while every pretrained encoder gives between 0.757 and 0.806. The full pool beats the shuffled control by a wide margin, and the log-loss head's probabilities are too timid (slopes 1.71 to 2.16). Of our recorded predictions, R1 and R3 came out as predicted; R4 and R5 failed as predicted but for other reasons than predicted, since R4 failed on pretraining rather than on order and R5 with slopes above the range rather than below; R2, which we called uncertain, failed. The label-permutation runs give mean AUC between 0.46 and 0.56 per cell.
+% grid means: results/replications/amex/grid_summary.csv.
+
+\paragraph{Audit and diagnostics of the Amex result (exploratory).} A pretrained encoder that loses to an untrained one by 0.13 AUC calls for a check of the pipeline, so before interpreting it we committed an audit and two diagnostics, with reading rules fixed in advance. The audit found no error: statements are in date order in every history, the encoder's last step is the latest statement (its values match the features file for all 176 numeric fields checked, lowest Spearman correlation 0.9997), pools lie inside the training part and every encoder's input matches its data. The first diagnostic asks how easy the pretraining task is (Figure~\ref{fig:diagnostics}, left). Among 128 histories, as in a pretraining batch, the mean of a slice's standardised fields, with no encoder at all, identifies the other slice of the same Amex history 97 percent of the time, against 23 percent on Alfa and 56 percent on Home Credit. On Amex the task is solved before any training, by values that are stable within a customer. The second diagnostic fits ridge regressions from each embedding to the values of the latest statement (or record) on held-out training customers (Figure~\ref{fig:diagnostics}, right). On Amex the median $R^2$ across 175 targets falls from 0.82 with the untrained encoder to 0.26 after pretraining. Pretraining on Amex therefore pushes the encoder towards what identifies a customer and away from the latest statement, which carries most of the risk signal. Home Credit shows the same direction with a smaller drop (0.61 to 0.42), although there pretraining still helped AUC. These checks use one seed and explain the failure; they do not change the verdict.
+% docs/amex-diagnostics.md; results/replications/*/diagnostics/, results/diagnostics/.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/diagnostics.pdf}
+\caption{Exploratory diagnostics (protocol fixed before running). Left: top-1 accuracy of matching two random slices of the same history among 128 histories, by the mean of the slices' fields, the untrained encoder and the full-pool encoder. Right: median $R^2$ of ridge regressions from embeddings to the last-value features on held-out training customers. From results/diagnostics/ and results/replications/*/diagnostics/.}
+\label{fig:diagnostics}
+\end{figure}
 
 \section{Discussion}
 \label{sec:discussion}
-% When the small-budget gain appears and when it does not; what the
-% calibration result means for use; limitations: one encoder architecture,
-% one fine-tuning seed, ID order not confirmed as time, histories only,
-% Amex subsampling, single-seed replications.
+
+\paragraph{When the gain appears.} On Alfa a contrastively pretrained encoder with a regularised linear head beats tuned boosting only with very few labels, up to about 100 to 200 defaults, and only when pretrained on at least about 100{,}000 histories. Above a few hundred defaults the hand-built features win, and they keep improving where the embeddings flatten (Figure~\ref{fig:curves}). Fine-tuning moves the curve little. This agrees with \citet{babaev2019etrnn}, who found boosting ahead of an end-to-end recurrent model at small data volumes on similar data, and qualifies the semi-supervised result of \citet{babaev2022coles} on the same data: against a baseline tuned with equal care at every budget, the gain is real but confined to the smallest budgets, and it lives in the frozen representation and a heavily regularised head rather than in the flexibility of the downstream model. The size of the gain also depends on the head's tuning objective; the pre-specified AUC tuning gives a usable ranking with unusable probabilities.
+
+\paragraph{When it does not.} The replications bound the claim. Pretraining needs a pretext task that is hard enough to force the encoder to learn something about behaviour. On Alfa, where a history is hundreds of heterogeneous transactions, slices of one history are hard to match without learning (23 percent by their means), pretraining and event order both matter, and the gain appears. On Amex, where a history is a few near-identical monthly snapshots of already engineered risk variables, the task is trivial, the encoder learns to recognise customers, and it discards the information about the latest statement that a random recurrent projection keeps. Home Credit sits between the two. We did not design the replications to find this boundary, and the diagnostics are exploratory, but they suggest a cheap check before pretraining on new data: how well slices of a history can be matched without an encoder.
+
+\paragraph{Calibration.} At small budgets neither tuned LightGBM nor an AUC-tuned head on embeddings gives probabilities a lender could use without recalibration, and recalibration needs labels that the small-budget setting does not have. A head tuned by log loss gave both the ranking gain and good calibration on Alfa, confirmed on held-out data, but its calibration did not replicate: too extreme on Home Credit, too timid on Amex. Calibration should be checked on each new dataset rather than assumed from a tuning recipe \citep{vancalster2019calibration}.
+
+\paragraph{Limitations.} We study one encoder family and one self-supervised objective; other objectives or architectures could move the boundary. The Alfa frozen-encoder results rest on three pretraining seeds, but fine-tuning, the replications and the diagnostics on one. The inputs are histories only, without application data, which a deployed model would also use. The ID-order split is a proxy for time that we could not confirm. Amex non-defaults were subsampled by its publisher, so its calibration results are relative to an artificial default rate, and its budgets contain fewer histories per default. The hand-built features are our own and a stronger feature set would only strengthen the boosting side at larger budgets. Finally, the comparisons are on AUC and calibration, not on the cost of decisions made with the scores.
 
 \section{Conclusion}
 \label{sec:conclusion}
+Against gradient boosting tuned with equal care at every budget, a contrastively pretrained transaction encoder helps a default model only when labelled defaults are very scarce, the unlabelled pool is large and the histories are rich enough for the pretraining task to be hard. On Alfa it adds about 0.04 AUC at 50 defaults and loses from about 1{,}600; with a log-loss-tuned head the gain comes with calibrated probabilities, confirmed on held-out data. The gain did not replicate under our pre-specified criteria on Home Credit and reversed on Amex, where an audit found no error and the pretraining task proved trivial. We hope the combination used here, matched tuning, many label draws, controls, calibration, fixed protocols and replications with recorded predictions, becomes the default for claims of label efficiency.
 
 \section*{Broader impact statement}
-% Credit scoring affects access to credit: fairness and disparate impact not
-% studied here; calibration matters for decisions; no data or models released
-% (competition terms).
+Default models decide who gets credit and at what price. Better models for lenders with few observed defaults could widen access to credit in new markets, but a model trained on few defaults can also encode the biases of the small group it saw, and we did not study fairness or disparate impact across groups. Our calibration results matter for this: a model whose probabilities are too extreme or too timid will misprice risk even when it ranks well. All three datasets are anonymised and published for research; we release no data, features, predictions or trained models, in line with the competitions' terms.
 
 \bibliography{references}
 \bibliographystyle{tmlr}
 
 \appendix
+
 \section{Full result tables}
-% Per-budget tables from results/grid_summary.csv and paired_bootstrap.csv.
+\label{app:tables}
+
+\begin{table}[H]
+\centering
+\caption{Alfa, random split: mean test AUC over label draws. From results/grid\_summary.csv.}
+\label{tab:alfa-auc}
+\resizebox{\linewidth}{!}{\input{tables/alfa_auc.tex}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{AUC difference from tuned LightGBM on features, with 95 percent bootstrap intervals. $^*$: Holm-adjusted $p < 0.05$ within the comparison's family. Alfa rows are on the random split except ID order. From results/paired\_bootstrap.csv and results/replications/*/paired\_bootstrap.csv.}
+\label{tab:bootstrap}
+\resizebox{\linewidth}{!}{\input{tables/bootstrap.tex}}
+\end{table}
 
 \section{Hyperparameters and tuning grids}
-% src/02_run_baselines.py, src/06_pretrain.py, src/11_finetune.py.
+\label{app:hyper}
+
+\paragraph{LightGBM.} Random search per labelled subset: 12 configurations below 3{,}200 defaults, 6 from 3{,}200 up; number of leaves from \{4, 8, 16, 32, 64\}; learning rate log-uniform in [0.02, 0.2]; minimum child samples from \{5, 10, 20, 40\}; feature fraction uniform in [0.4, 1.0]; bagging fraction uniform in [0.6, 1.0] with bagging every iteration; L2 penalty log-uniform in [0.01, 30]. Each configuration is scored by 3-fold stratified cross-validated AUC with early stopping after 30 rounds (at most 600); the best is refitted on the whole subset for 1.1 times its best number of rounds.
+
+\paragraph{Logistic regression.} Missing values set to the training median, inputs transformed by $\operatorname{sign}(x)\log(1+|x|)$ and standardised; scikit-learn's LogisticRegressionCV with six inverse regularisation strengths ($10^{-4}$ to $10^{4}$, logarithmically spaced), 3-fold cross-validation scored by AUC (logistic) or log loss (log-loss-tuned), at most 500 iterations.
+
+\paragraph{Encoder and pretraining.} Field embeddings of $\min(16, \text{vocabulary})$ dimensions, layer normalisation, one GRU layer with 256 hidden units. Four slices per history, lengths uniform in [16, 128] (Alfa), [8, 64] (Home Credit) or [3, 13] (Amex), cut at random positions; temperature 0.1; batch of 128 histories; AdamW with a one-cycle schedule peaking at $10^{-3}$; 20{,}000 steps; gradient norm clipped at 1; mixed precision. Embeddings use each history's most recent 512 events. Seeds: 42 for every run, and 43 and 44 for the repeated Alfa full-pool runs.
+
+\paragraph{Fine-tuning.} Linear layer on the 256-dimensional embedding, zero-initialised weights and bias at the logit of the subset's default rate; AdamW, learning rate $10^{-4}$ (encoder) and $10^{-3}$ (layer), weight decay 0.01; batches of 128 histories grouped by length; at most 20 epochs with patience 3 on a stratified 20 percent holdout of the labelled subset, then retraining on the whole subset for the chosen number (1 to 8 epochs across runs).
 
 \section{Reproducibility and compute}
-% Commits and Kaggle kernels per run, run times, hardware (run.json files).
+\label{app:compute}
+Every stage ran as a Kaggle notebook that cloned a fixed commit of our code; the commit, kernel and run record of each result are in the supplementary repository, together with the protocols, their outcomes and every per-run result file. Pretraining and fine-tuning ran on one NVIDIA T4 GPU: 20{,}000 pretraining steps took 658 to 686 seconds on Alfa and about 75 seconds more to embed all histories, and the Alfa fine-tuning runs took 4.1 GPU-hours in total. The Alfa grids (3{,}609 runs) took about 32 CPU-hours for LightGBM and 3.5 for logistic regression, on two threads per run. The anonymised code is available at \url{https://anonymous.4open.science/r/XXXX}.
+% results/pretrain/*_run.json (train_seconds, embed_seconds, device);
+% seconds column of results/*_random.csv and *_time.csv.
 
 \end{document}

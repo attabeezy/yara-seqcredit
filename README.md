@@ -31,6 +31,7 @@ yara-seqcredit/
 │   ├── 09–10                   replication profile and build
 │   ├── 11_finetune.py          end-to-end fine-tuning
 │   ├── 12_diagnostics.py       audit and diagnostics
+│   ├── 13_figures.py           paper figures and tables from the result files
 │   └── coles.py · splits.py …  shared modules
 ├── kaggle/                     one kernel per stage + push.py
 ├── results/                    Alfa grids, bootstrap, calibration
@@ -39,7 +40,7 @@ yara-seqcredit/
 │   ├── *-protocol.md           fixed before scoring, outcomes appended
 │   ├── confirmatory-logloss.md · amex-diagnostics.md
 │   ├── references.md           reading status of every citation
-│   └── tmlr-submission/        paper draft
+│   └── tmlr-submission/        paper (main.tex, figures/, tables/)
 ├── tests/test_pipeline.py      end-to-end test, synthetic data
 └── tools/check_refs.py         DOI check against Crossref
 ```

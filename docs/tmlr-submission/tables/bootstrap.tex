@@ -1,0 +1,21 @@
+\begin{tabular}{llccccc}
+\toprule
+Dataset & Encoder model & 50 & 100 & 400 & 1{,}600 & 13{,}554 \\
+\midrule
+Alfa & frozen, logistic, seed 42 & \shortstack{$+0.046$$^*$\\{\scriptsize[+0.034, +0.058]}} & \shortstack{$+0.028$$^*$\\{\scriptsize[+0.020, +0.037]}} & \shortstack{$-0.003$\\{\scriptsize[-0.009, +0.004]}} & \shortstack{$-0.014$$^*$\\{\scriptsize[-0.018, -0.009]}} & \shortstack{$-0.021$$^*$\\{\scriptsize[-0.025, -0.015]}} \\
+ & frozen, logistic, seed 43 & \shortstack{$+0.046$$^*$\\{\scriptsize[+0.029, +0.061]}} & \shortstack{$+0.035$$^*$\\{\scriptsize[+0.026, +0.045]}} & \shortstack{$+0.000$\\{\scriptsize[-0.006, +0.007]}} & \shortstack{$-0.010$$^*$\\{\scriptsize[-0.016, -0.005]}} & \shortstack{$-0.019$$^*$\\{\scriptsize[-0.024, -0.014]}} \\
+ & frozen, logistic, seed 44 & \shortstack{$+0.049$$^*$\\{\scriptsize[+0.039, +0.059]}} & \shortstack{$+0.034$$^*$\\{\scriptsize[+0.025, +0.045]}} & \shortstack{$-0.001$\\{\scriptsize[-0.007, +0.006]}} & \shortstack{$-0.012$$^*$\\{\scriptsize[-0.017, -0.007]}} & \shortstack{$-0.020$$^*$\\{\scriptsize[-0.024, -0.015]}} \\
+ & frozen, logistic, ID order & \shortstack{$+0.050$$^*$\\{\scriptsize[+0.039, +0.062]}} & \shortstack{$+0.035$$^*$\\{\scriptsize[+0.025, +0.046]}} & \shortstack{$+0.006$\\{\scriptsize[+0.001, +0.012]}} & \shortstack{$-0.006$\\{\scriptsize[-0.011, -0.001]}} & \shortstack{$-0.015$$^*$\\{\scriptsize[-0.020, -0.010]}} \\
+ & frozen, log-loss head & \shortstack{$+0.039$$^*$\\{\scriptsize[+0.030, +0.050]}} & \shortstack{$+0.021$$^*$\\{\scriptsize[+0.012, +0.031]}} & \shortstack{$-0.002$\\{\scriptsize[-0.008, +0.005]}} & \shortstack{$-0.014$$^*$\\{\scriptsize[-0.018, -0.009]}} & \shortstack{$-0.021$$^*$\\{\scriptsize[-0.025, -0.015]}} \\
+ & frozen, LightGBM & \shortstack{$+0.001$\\{\scriptsize[-0.007, +0.008]}} & \shortstack{$-0.005$\\{\scriptsize[-0.015, +0.003]}} & \shortstack{$-0.007$\\{\scriptsize[-0.013, -0.001]}} & \shortstack{$-0.014$$^*$\\{\scriptsize[-0.018, -0.008]}} & \shortstack{$-0.009$$^*$\\{\scriptsize[-0.013, -0.004]}} \\
+ & fine-tuned & \shortstack{$+0.037$$^*$\\{\scriptsize[+0.026, +0.048]}} & \shortstack{$+0.021$$^*$\\{\scriptsize[+0.012, +0.030]}} & \shortstack{$-0.003$\\{\scriptsize[-0.009, +0.004]}} & \shortstack{$-0.016$$^*$\\{\scriptsize[-0.021, -0.010]}} & \shortstack{$+0.001$\\{\scriptsize[-0.004, +0.006]}} \\
+\midrule
+Home Credit & frozen, logistic & \shortstack{$+0.001$\\{\scriptsize[-0.012, +0.012]}} & \shortstack{$+0.019$$^*$\\{\scriptsize[+0.011, +0.027]}} & \shortstack{$-0.001$\\{\scriptsize[-0.007, +0.006]}} & \shortstack{$-0.004$\\{\scriptsize[-0.010, +0.002]}} & \shortstack{$-0.012$$^*$\\{\scriptsize[-0.016, -0.006]}} \\
+ & frozen, log-loss head & \shortstack{$+0.017$$^*$\\{\scriptsize[+0.010, +0.025]}} & \shortstack{$+0.016$$^*$\\{\scriptsize[+0.009, +0.023]}} & \shortstack{$-0.001$\\{\scriptsize[-0.007, +0.006]}} & \shortstack{$-0.004$\\{\scriptsize[-0.010, +0.002]}} & \shortstack{$-0.012$$^*$\\{\scriptsize[-0.016, -0.006]}} \\
+ & frozen, LightGBM & \shortstack{$-0.006$\\{\scriptsize[-0.013, +0.002]}} & \shortstack{$-0.009$\\{\scriptsize[-0.016, -0.003]}} & \shortstack{$-0.008$\\{\scriptsize[-0.014, -0.002]}} & \shortstack{$-0.006$\\{\scriptsize[-0.012, -0.000]}} & \shortstack{$-0.011$$^*$\\{\scriptsize[-0.015, -0.005]}} \\
+\midrule
+Amex & frozen, logistic & \shortstack{$-0.122$$^*$\\{\scriptsize[-0.133, -0.113]}} & \shortstack{$-0.094$$^*$\\{\scriptsize[-0.099, -0.088]}} & \shortstack{$-0.062$$^*$\\{\scriptsize[-0.064, -0.060]}} & \shortstack{$-0.054$$^*$\\{\scriptsize[-0.056, -0.052]}} & \shortstack{$-0.051$$^*$\\{\scriptsize[-0.052, -0.049]}} \\
+ & frozen, log-loss head & \shortstack{$-0.126$$^*$\\{\scriptsize[-0.137, -0.117]}} & \shortstack{$-0.090$$^*$\\{\scriptsize[-0.094, -0.085]}} & \shortstack{$-0.062$$^*$\\{\scriptsize[-0.064, -0.060]}} & \shortstack{$-0.054$$^*$\\{\scriptsize[-0.056, -0.052]}} & \shortstack{$-0.051$$^*$\\{\scriptsize[-0.053, -0.049]}} \\
+ & frozen, LightGBM & \shortstack{$-0.035$$^*$\\{\scriptsize[-0.040, -0.030]}} & \shortstack{$-0.033$$^*$\\{\scriptsize[-0.035, -0.030]}} & \shortstack{$-0.030$$^*$\\{\scriptsize[-0.031, -0.028]}} & \shortstack{$-0.028$$^*$\\{\scriptsize[-0.029, -0.027]}} & \shortstack{$-0.026$$^*$\\{\scriptsize[-0.027, -0.025]}} \\
+\bottomrule
+\end{tabular}
