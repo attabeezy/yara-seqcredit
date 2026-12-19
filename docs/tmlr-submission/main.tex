@@ -290,7 +290,7 @@ Default models decide who gets credit and at what price. Better models for lende
 
 \section{Reproducibility and compute}
 \label{app:compute}
-Every stage ran as a Kaggle notebook that cloned a fixed commit of our code; the commit, kernel and run record of each result are in the supplementary repository, together with the protocols, their outcomes and every per-run result file. Pretraining and fine-tuning ran on one NVIDIA T4 GPU: 20{,}000 pretraining steps took 658 to 686 seconds on Alfa and about 75 seconds more to embed all histories, and the Alfa fine-tuning runs took 4.1 GPU-hours in total. The Alfa grids (3{,}609 runs) took about 32 CPU-hours for LightGBM and 3.5 for logistic regression, on two threads per run. The anonymised code is available at \url{https://anonymous.4open.science/r/XXXX}.
+Every stage ran as a Kaggle notebook that cloned a fixed commit of our code; the commit, kernel and run record of each result are in the supplementary repository, together with the protocols, their outcomes and every per-run result file. Pretraining and fine-tuning ran on one NVIDIA T4 GPU: 20{,}000 pretraining steps took 658 to 686 seconds on Alfa and about 75 seconds more to embed all histories, and the Alfa fine-tuning runs took 4.1 GPU-hours in total. The Alfa grids (3{,}609 runs) took about 32 CPU-hours for LightGBM and 3.5 for logistic regression, on two threads per run. The anonymised code is available at \url{https://anonymous.4open.science/r/seqcredit}.
 % results/pretrain/*_run.json (train_seconds, embed_seconds, device);
 % seconds column of results/*_random.csv and *_time.csv.
 
