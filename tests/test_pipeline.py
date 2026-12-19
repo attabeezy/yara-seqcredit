@@ -219,6 +219,11 @@ def main():
         assert len(pd.read_csv(w / "results" / "baselines_random.csv")) == 2
         assert len(pd.read_csv(w / "results" / "coles_random_pall_random.csv")) == 2
         assert (w / "results" / "grid_summary.csv").exists()
+        k = root / "k_grid_val"
+        (k / "input" / "feat-kernel").mkdir(parents=True)
+        (k / "input" / "feat-kernel" / "features").symlink_to(root / "data" / "features")
+        w = run_kernel("grid", k, {"JOBS": repr([tiny + ["--models", "lgbm", "--eval", "val"]])})
+        assert len(pd.read_csv(w / "results" / "validation" / "baselines_random.csv")) == 1
 
         k = root / "k_bootstrap"
         (k / "input" / "grid-kernel" / "results").mkdir(parents=True)

@@ -63,6 +63,7 @@ for i, job in enumerate(JOBS):
 while running:
     wait_one()
 
-subprocess.run([sys.executable, "src/03_summarize_baselines.py"], cwd=SRC, check=True)
+if any((OUT / "results").glob("*.csv")):     # validation-only jobs write under results/validation/
+    subprocess.run([sys.executable, "src/03_summarize_baselines.py"], cwd=SRC, check=True)
 if any(codes.values()):
     sys.exit(f"a grid job failed: {codes}")
