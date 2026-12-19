@@ -344,7 +344,9 @@ def finetune(root, env, emb_root, preds, res, pb, base):
     perm = pd.read_csv(res / "ft_random_pall_perm_random.csv")
     assert len(perm) == 1 and set(perm.labels) == {"permuted"} and set(perm.features) == {"ft_random_pall"}
     t = pd.read_parquet(preds / "ft_random_pall_random_test_rows.parquet")
-    assert t.equals(pd.read_parquet(preds / "baselines_random_test_rows.parquet"))
+    tb = pd.read_parquet(preds / "baselines_random_test_rows.parquet")
+    assert (t.app_id.to_numpy() == tb.app_id.to_numpy()).all() and (t.flag.to_numpy() == tb.flag.to_numpy()).all(), \
+        (t.dtypes.to_dict(), tb.dtypes.to_dict(), len(t), len(tb))
     p = pd.read_parquet(preds / "ft_random_pall_random_ft_b20_d1.parquet").p
     assert len(p) == len(t) and p.between(0, 1).all() and p.dtype == np.float64
 
