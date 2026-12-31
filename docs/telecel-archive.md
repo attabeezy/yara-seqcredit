@@ -1,6 +1,6 @@
 # Telecel synthetic dataset: archive note
 
-The Telecel dataset was dropped from the label-efficiency paper so that the paper rests on real data only. It remains available for a separate, controlled-study piece. This note records what was learned, in case it is needed.
+The Telecel dataset was dropped from the label-efficiency paper so that the paper rests on real data only. The dataset, its generator code and its run outputs were deleted from Kaggle on 2026-12-31, because the project has moved in a different direction. This note is the remaining record of what was learned.
 
 ## What the dataset is
 
@@ -16,4 +16,4 @@ It showed that a single trend feature can come close to the ceiling while a stan
 
 ## Not needed here
 
-generate.py imports a common.py that was never supplied, and the model runner was not supplied either. Neither is needed to use the data file.
+generate.py imports a common.py that was never supplied, and the model runner was not supplied either. The data file itself has since been deleted (see above).
